@@ -12,10 +12,14 @@
   .widget{margin:14px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 8px 24px rgba(0,0,0,.08)}
   .widget .time{font-size:42px;font-weight:700;letter-spacing:-1px}
   .widget .date{opacity:.65;font-size:15px}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;padding:18px 22px}
-  .app{text-align:center;font-size:12px}
-  .icon{width:60px;height:60px;margin:0 auto 6px;border-radius:16px;display:grid;place-items:center;
-    font-size:28px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  #loadapps{display:block;width:calc(100% - 36px);margin:10px 18px;padding:18px;border:0;border-radius:18px;background:#0a84ff;color:#fff;font-size:20px;font-weight:700}
+  #loadapps:disabled{opacity:.55}
+  #apps{padding:0 22px;font-size:14px;min-height:20px}
+  #diag{margin:8px 18px;padding:8px;border-radius:12px;background:rgba(0,0,0,.78);color:#7CFC90;font:600 13px monospace;text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 12px;padding:14px 20px 110px;overflow-y:auto;max-height:52vh}
+  .app{text-align:center;font-size:12px;word-break:break-word}
+  .icon{width:56px;height:56px;margin:0 auto 6px;border-radius:15px;display:grid;place-items:center;
+    font-size:24px;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
   .dots{text-align:center;letter-spacing:6px;opacity:.7}
   .search{margin:8px auto;width:max-content;padding:6px 14px;border-radius:999px;
     background:rgba(255,255,255,.72);font-size:13px}
@@ -24,47 +28,80 @@
   .dock .icon{margin:0}
   .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
     width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
-  #apps{padding:0 22px;font-size:13px;opacity:.75}
-  #diag{margin:10px 18px;padding:12px;border-radius:16px;background:rgba(0,0,0,.78);color:#7CFC90;font:600 15px monospace;text-align:center}
-  #taptest{display:block;width:calc(100% - 36px);margin:10px 18px;padding:18px;border:0;border-radius:18px;background:#0a84ff;color:#fff;font-size:20px;font-weight:700}
 </style>
 </head>
 <body>
   <div class="status"><span id="clock">9:41</span><span>5G ▂▄▆ 🔋</span></div>
   <div class="widget"><div class="time" id="bigtime">9:41</div><div class="date" id="date"></div></div>
-  <div class="grid" id="grid"></div>
-  <div id="apps">DIAGNOSTIC BUILD — no plugin calls. Tap tiles or the blue button.</div>
+  <button id="loadapps" type="button">Load my apps</button>
+  <div id="apps">Tap “Load my apps” — nothing native runs until you do.</div>
   <div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
-  <button id="taptest" type="button">Tap test</button>
-  <div class="dots">● ○</div>
-  <div class="search">🔍 Search</div>
+  <div class="grid" id="grid"></div>
   <div class="dock" id="dock"></div>
   <div class="homebar"></div>
 <script>
-  const demo=[["Phone","📞","#34c759"],["Messages","💬","#30d158"],["Safari","🧭","#0a84ff"],["Mail","✉️","#1c7ef2"],
-    ["Photos","🌼","#ffffff"],["Camera","📷","#48484a"],["Maps","🗺️","#63d471"],["Clock","🕘","#000000"],
-    ["Weather","☀️","#3a7bd5"],["Notes","📝","#ffd60a"],["Music","🎵","#fc3c44"],["Settings","⚙️","#8e8e93"]];
   const grid=document.getElementById('grid'),dock=document.getElementById('dock');
-  function tile([name,glyph,bg]){const d=document.createElement('div');d.className='app';
-    d.innerHTML=`<div class="icon" style="background:${bg}">${glyph}</div>${name}`;
-    d.onclick=()=>launch(name);return d;}
-  demo.slice(0,8).forEach(a=>grid.appendChild(tile(a)));
-  demo.slice(0,4).forEach(a=>dock.appendChild(tile(a)));
+  const statusEl=document.getElementById('apps');
+  const loadBtn=document.getElementById('loadapps');
+  const colors=['#34c759','#0a84ff','#fc3c44','#ff9500','#af52de','#5ac8fa','#ff2d55','#5856d6'];
+  let taps=0;
+  function countTap(){taps++;document.getElementById('taps').textContent=taps;}
+  document.addEventListener('touchstart',()=>{document.getElementById('diag').style.background='rgba(10,90,40,.9)';},{passive:true});
+  let beat=0;
+  setInterval(()=>{beat++;document.getElementById('beat').textContent=beat;},1000);
   function tick(){const n=new Date(),t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
     document.getElementById('clock').textContent=t;document.getElementById('bigtime').textContent=t;
     document.getElementById('date').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
   tick();setInterval(tick,30000);
-  let taps=0;
-  function countTap(what){
-    taps++;
-    document.getElementById('taps').textContent=taps;
-    document.getElementById('apps').textContent='Tapped '+what+' — tap #'+taps+' (local only, no plugin)';
+  function plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;}
+  function withTimeout(promise,ms,label){
+    return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out after '+(ms/1000)+'s')),ms))]);
   }
-  function launch(name){ countTap(name); }
-  document.getElementById('taptest').addEventListener('click',()=>countTap('Tap test button'));
-  document.addEventListener('touchstart',()=>{document.getElementById('diag').style.background='rgba(10,90,40,.9)';},{passive:true});
-  let beat=0;
-  setInterval(()=>{beat++;document.getElementById('beat').textContent=beat;},1000);
+  function errText(e){return (e&&e.message)?e.message:String(e);}
+  async function launchApp(app){
+    countTap();
+    const P=plugin();
+    if(!P){statusEl.textContent='Plugin missing — cannot launch '+app.label;return;}
+    statusEl.textContent='Launching '+app.label+'…';
+    try{
+      await withTimeout(P.launchApp({packageName:app.packageName}),10000,'launchApp');
+      statusEl.textContent='Launched '+app.label;
+    }catch(e){
+      statusEl.textContent='Could not launch '+app.label+': '+errText(e);
+    }
+  }
+  function renderApps(apps){
+    grid.innerHTML='';dock.innerHTML='';
+    apps.forEach((app,i)=>{
+      const d=document.createElement('div');d.className='app';
+      const letter=(app.label||'?').trim().charAt(0).toUpperCase()||'?';
+      const icon=document.createElement('div');icon.className='icon';
+      icon.style.background=colors[i%colors.length];icon.textContent=letter;
+      const name=document.createElement('div');name.textContent=app.label||app.packageName;
+      d.appendChild(icon);d.appendChild(name);
+      d.onclick=()=>launchApp(app);
+      grid.appendChild(d);
+      if(i<4){const c=d.cloneNode(true);c.onclick=()=>launchApp(app);dock.appendChild(c);}
+    });
+  }
+  loadBtn.addEventListener('click',async()=>{
+    countTap();
+    const P=plugin();
+    if(!P){statusEl.textContent='LauncherApps plugin not found — are you running the APK (not a browser)?';return;}
+    loadBtn.disabled=true;
+    statusEl.textContent='Loading your apps…';
+    try{
+      const r=await withTimeout(P.listApps(),10000,'listApps');
+      const apps=(r&&r.apps)||[];
+      renderApps(apps);
+      statusEl.textContent=apps.length+' installed apps found — tap one to launch it.';
+      loadBtn.textContent='Reload my apps';
+    }catch(e){
+      statusEl.textContent='Could not load apps: '+errText(e)+' — tap Load to retry.';
+    }finally{
+      loadBtn.disabled=false;
+    }
+  });
 </script>
 </body>
 </html>
