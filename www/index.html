@@ -4,6 +4,14 @@
 <title>Clean Minimal Launcher</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.grid,.overlay{touch-action:pan-y}
+#pagesWrap,.app,.dock,.widget,.search,#gear{touch-action:manipulation}
+.app *{pointer-events:none}
+img{-webkit-user-drag:none}
+#menuBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:29;display:none}
+#menuBackdrop.open{display:block}
 html,body{margin:0;height:100%;font-family:system-ui,Roboto,sans-serif;overflow:hidden}
 body{color:#111;background:linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)}
 body.dark{color:#f5f5f7}
@@ -19,7 +27,7 @@ body.dark .widget,body.dark .dock,body.dark .search{background:rgba(28,28,30,.82
 .icon{margin:0 auto 5px;display:grid;place-items:center;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15);overflow:hidden;background:#8e8e93}
 .icon img{width:100%;height:100%;object-fit:cover;display:block}
 .badge{position:absolute;top:-4px;right:calc(50% - 34px);background:#ff3b30;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700}
-.search{margin:6px auto;width:max-content;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.72);font-size:13px}
+.search{margin:6px auto;width:max-content;padding:12px 20px;min-height:44px;border-radius:999px;background:rgba(255,255,255,.72);font-size:13px}
 .dock{position:absolute;left:14px;right:14px;bottom:16px;display:flex;justify-content:space-around;padding:10px 8px;border-radius:30px;background:rgba(255,255,255,.68)}
 .dock.clear{background:transparent;box-shadow:none}.dock.solid{background:#fff}body.dark .dock.solid{background:#1c1c1e}
 .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
@@ -37,8 +45,8 @@ input[type=search],input[type=text],input[type=password],textarea,select{width:1
 .toggle.on{background:var(--accent,#0a84ff);color:#fff}
 
 /* Settings */
-#gear{font-size:20px;padding:2px 6px}
-.pills{display:flex;gap:8px;justify-content:center;align-items:center}
+#gear{font-size:20px;padding:10px 12px;display:inline-block;min-width:44px;min-height:44px;text-align:center}
+.pills{display:flex;gap:14px;justify-content:center;align-items:center}
 .sethead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .sethead h2{margin:0;flex:1;font-size:28px}
 .backbtn{border:0;background:none;color:var(--accent,#0a84ff);font-size:17px;font-weight:600;padding:6px 2px}
@@ -143,6 +151,7 @@ input[type=range]{width:150px}
 <button class="btn alt" id="renameFolder">Rename folder</button>
 <button class="btn alt" id="deleteFolder">Delete folder</button></div>
 
+<div id="menuBackdrop"></div>
 <div class="sheet" id="menu"><h3 id="menuTitle"></h3><div id="menuBody"></div>
 <button onclick="closeMenu()">Cancel</button></div>
 
@@ -153,9 +162,9 @@ const store={get(k,d){try{const v=localStorage.getItem('cml.'+k);return v?JSON.p
 let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56,cols:4,labels:true,
  wallpaper:'sky',customColor:'#7fb2e5',dock:'frosted',diag:true,focus:false,doubleTap:'search',
  mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
- dockCount:4,swipeUp:'library',swipeDown:'shade',iconPack:'ios',wallPhoto:'',wallBlur:0,wallDim:0,pages:1,widgetSize:'medium',badges:true,eventName:'',eventDate:''},store.get('settings',{}));
+ dockCount:4,swipeUp:'library',swipeDown:'shade',gestures:true,doubleTapOn:true,longPress:'normal',iconPack:'ios',wallPhoto:'',wallBlur:0,wallDim:0,pages:1,widgetSize:'medium',badges:true,eventName:'',eventDate:''},store.get('settings',{}));
 if(!settings.theme)settings.theme=settings.dark?'dark':'light';
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.3.1';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
  essentials=store.get('essentials',[]),order=store.get('order',[]),dockOrder=store.get('dockOrder',[]),unpinned=store.get('unpinned',[]),customIcons=store.get('customIcons',{}),recentSearches=store.get('recentSearches',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
@@ -256,6 +265,25 @@ tick();setInterval(tick,30000);
 function plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;}
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(label+' timed out')),ms))]);}
 function status(t){$('apps').textContent=t;}
+/* ---- Accidental-touch guards ---- */
+let suppressClickUntil=0,lastLaunchAt=0,lastLaunchPkg='',menuOpenedAt=0;
+function suppressClicks(ms){suppressClickUntil=Math.max(suppressClickUntil,Date.now()+(ms||450));}
+document.addEventListener('click',e=>{
+ if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
+},true);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+function longPressMs(){return settings.longPress==='slower'?850:550;}
+function attachLongPress(el,fn){let timer=null,sx=0,sy=0,fired=false;
+ const cancel=()=>{if(timer)clearTimeout(timer);timer=null;};
+ el.addEventListener('touchstart',e=>{fired=false;cancel();
+  if(e.touches.length!==1)return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  timer=setTimeout(()=>{timer=null;fired=true;suppressClicks(600);fn();},longPressMs());},{passive:true});
+ el.addEventListener('touchmove',e=>{if(!timer)return;const t=e.touches[0];
+  if(Math.hypot(t.clientX-sx,t.clientY-sy)>10)cancel();},{passive:true});
+ el.addEventListener('touchend',cancel);
+ el.addEventListener('touchcancel',cancel);
+ return{wasLong:()=>fired};}
 function sortByOrder(list,ord){if(!ord||!ord.length)return list;
  const idx=p=>{const i=ord.indexOf(p);return i<0?9999:i;};
  return list.slice().sort((a,b)=>idx(a.packageName)-idx(b.packageName));}
@@ -278,22 +306,22 @@ function tile(app,i,zone){const d=document.createElement('div');d.className='app
  if(bc){const b=document.createElement('span');b.className='badge';b.textContent=bc>99?'99+':bc;d.appendChild(b);}
  if(settings.labels){const n=document.createElement('div');n.textContent=displayLabel(app);d.appendChild(n);}
  attachDrag(d,app,zone||'home');
- let timer=null,long=false;
- d.addEventListener('touchstart',()=>{long=false;if(editMode)return;timer=setTimeout(()=>{long=true;openMenu(app);},550);},{passive:true});
- d.addEventListener('touchend',()=>clearTimeout(timer));
- d.onclick=()=>{if(editMode)return;if(!long)launch(app);};return d;}
+ const lp=attachLongPress(d,()=>{if(!editMode)openMenu(app);});
+ d.onclick=()=>{if(editMode||lp.wasLong())return;launch(app);};return d;}
 function setEditMode(on){editMode=on;document.body.classList.toggle('editing',on);
  status(on?'Edit mode: drag apps to reorder, tap Done when finished':'Edit mode off');renderAll();}
 $('editDone').onclick=()=>setEditMode(false);
 function attachDrag(d,app,zone){let dragging=false,target=null;
  d.addEventListener('touchstart',e=>{if(!editMode||(zone!=='home'&&zone!=='dock'))return;dragging=true;target=null;},{passive:true});
- d.addEventListener('touchmove',e=>{if(!editMode||!dragging)return;
+ d.addEventListener('touchmove',e=>{if(!editMode||!dragging)return;e.preventDefault();
   const t=e.touches[0];const el=document.elementFromPoint(t.clientX,t.clientY);
   const tileEl=el&&el.closest?el.closest('.app[data-pkg]'):null;
   document.querySelectorAll('.dragtarget').forEach(x=>x.classList.remove('dragtarget'));
   if(tileEl&&tileEl!==d&&tileEl.dataset.zone===zone){target=tileEl;tileEl.classList.add('dragtarget');}
-  else target=null;},{passive:true});
- d.addEventListener('touchend',()=>{if(!editMode||!dragging)return;dragging=false;
+  else target=null;},{passive:false});
+ d.addEventListener('touchcancel',()=>{dragging=false;target=null;
+  document.querySelectorAll('.dragtarget').forEach(x=>x.classList.remove('dragtarget'));});
+ d.addEventListener('touchend',()=>{if(!editMode||!dragging)return;dragging=false;suppressClicks(450);
   document.querySelectorAll('.dragtarget').forEach(x=>x.classList.remove('dragtarget'));
   if(!target)return;const toPkg=target.dataset.pkg;
   if(zone==='dock'){let list=dockAppsList().map(a=>a.packageName);
@@ -337,6 +365,10 @@ function renderAll(){const list=homeApps();
  const sg=$('suggest');sg.innerHTML='';gridStyle(sg);sug.forEach((a,i)=>sg.appendChild(tile(a,i,'suggest')));
  renderLibrary();}
 async function launch(app){
+ const nowL=Date.now();
+ if(app.packageName===lastLaunchPkg&&nowL-lastLaunchAt<1500)return;
+ if(nowL-lastLaunchAt<700)return;
+ lastLaunchAt=nowL;lastLaunchPkg=app.packageName;
  if(locked.includes(app.packageName)){
    if(!pin){alert('Set a PIN in Settings > Apps first.');return;}
    const entered=prompt('Enter PIN for '+app.label);if(entered!==pin){status('Wrong PIN');return;}}
@@ -390,10 +422,8 @@ function renderLibrary(){const cats=['All','Games','Media','Social','Money & Sho
   .sort((a,b)=>a.label.localeCompare(b.label));
  libResults.forEach((a,i)=>{const r=document.createElement('div');r.className='listrow';
    r.appendChild(iconEl(a,i));const n=document.createElement('div');n.textContent=displayLabel(a);r.appendChild(n);
-   let timer=null,long=false;
-   r.addEventListener('touchstart',()=>{long=false;timer=setTimeout(()=>{long=true;openMenu(a);},550);},{passive:true});
-   r.addEventListener('touchend',()=>clearTimeout(timer));
-   r.onclick=()=>{if(!long){saveRecentSearch();closeOverlay('library');launch(a);}};list.appendChild(r);});}
+   const lp=attachLongPress(r,()=>openMenu(a));
+   r.onclick=()=>{if(lp.wasLong())return;saveRecentSearch();closeOverlay('library');launch(a);};list.appendChild(r);});}
 $('libSearch').addEventListener('input',renderLibrary);
 function saveRecentSearch(){const q=($('libSearch').value||'').trim();if(!q)return;
  recentSearches=[q].concat(recentSearches.filter(r=>r.toLowerCase()!==q.toLowerCase())).slice(0,8);
@@ -415,7 +445,12 @@ $('renameFolder').onclick=()=>{const n=prompt('Folder name',currentFolder.name);
  if(n){currentFolder.name=n;store.set('folders',folders);openFolder(currentFolder.id);renderAll();}};
 $('deleteFolder').onclick=()=>{folders=folders.filter(f=>f.id!==currentFolder.id);
  store.set('folders',folders);closeOverlay('folderView');renderAll();};
-function closeMenu(){$('menu').classList.remove('open');}
+function closeMenu(){$('menu').classList.remove('open');$('menuBackdrop').classList.remove('open');}
+$('menuBackdrop').addEventListener('click',()=>{
+ if(Date.now()-menuOpenedAt<500)return;closeMenu();});
+document.querySelectorAll('.overlay,.sheet').forEach(o=>{
+ ['touchstart','touchmove','touchend'].forEach(ev=>
+  o.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));});
 function menuBtn(label,fn){const b=document.createElement('button');b.textContent=label;
  b.onclick=()=>{closeMenu();fn();};$('menuBody').appendChild(b);}
 function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody').innerHTML='';
@@ -464,7 +499,7 @@ function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody'
     status('Uninstall opened for '+displayLabel(app));}
    catch(e){status('Uninstall failed: '+(e.message||e));}}
   else status('Uninstall needs the updated APK.');});
- $('menu').classList.add('open');}
+ menuOpenedAt=Date.now();$('menuBackdrop').classList.add('open');$('menu').classList.add('open');}
 let settingsPage=null;
 function renderSettings(){const b=$('settingsBody');b.innerHTML='';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -601,6 +636,11 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   row(c,'Dock apps',seg(settings.dockCount,[[3,'3'],[4,'4'],[5,'5']],v=>set('dockCount',+v)),'First apps in your list');
  }
  if(settingsPage==='gestures'){
+  sect('Accidental-touch protection');let c0=card();
+  row(c0,'Gestures',sw(settings.gestures!==false,v=>set('gestures',v)),'Swipe up / down / between pages');
+  row(c0,'Double-tap',sw(settings.doubleTapOn!==false,v=>set('doubleTapOn',v)),'Empty home space only');
+  row(c0,'Long-press delay',seg(settings.longPress||'normal',[['normal','Normal'],['slower','Slower']],v=>set('longPress',v)),
+   'Slower = fewer menus while scrolling');
   const acts=[['library','App Library'],['shade','Today shade'],['settings','Settings'],['focus','Toggle Focus'],['none','Nothing']];
   sect('Swipes');let c=card();
   row(c,'Swipe up',sel(settings.swipeUp,acts,v=>set('swipeUp',v)));
@@ -803,35 +843,78 @@ function renderShade(){const n=new Date();
   d.onclick=()=>{toggles[k]=!toggles[k];store.set('toggles',toggles);
    if(k==='Focus'){settings.focus=toggles[k];saveSettings();}renderShade();};t.appendChild(d);});
  $('shadeNotes').innerHTML=settings.note?'<p>📝 '+settings.note.replace(/</g,'&lt;')+'</p>':'';}
-// Gestures: swipe up = library, swipe down = shade, double-tap = configured
-let startY=null,startX=null,lastTap=0;
-document.addEventListener('touchstart',e=>{startY=e.touches[0].clientY;startX=e.touches[0].clientX;},{passive:true});
-document.addEventListener('touchend',e=>{if(startY===null)return;
- const dy=e.changedTouches[0].clientY-startY;const dx=e.changedTouches[0].clientX-(startX||0);startY=null;startX=null;
- const anyOpen=document.querySelector('.overlay.open');
+// Gestures: swipes + double-tap, guarded against scrolls, buttons and overlays
+let gStart=null,lastTapAt=0,lastTapX=0,lastTapY=0;
+const INTERACTIVE='button,input,select,textarea,a,.app,.widget,.search,#gear,.chip,.toggle,.srow,.listrow,.sheet,.overlay,.dock,.close';
+function emptyHomeTarget(t){
+ if(!t||!t.closest)return false;
+ if(t.closest(INTERACTIVE))return false;
+ return t===document.body||t.id==='pagesWrap'||t.id==='pages'||t.id==='apps'||
+  t.id==='pageDots'||t.classList.contains('page')||t.classList.contains('grid')||
+  t.classList.contains('status')||t.classList.contains('rowlabel')||t.classList.contains('pills');}
+document.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1){gStart=null;return;}
+ const t=e.touches[0];
+ gStart={x:t.clientX,y:t.clientY,time:Date.now(),target:e.target,
+  overlayOpen:!!document.querySelector('.overlay.open'),
+  menuOpen:$('menu').classList.contains('open')};},{passive:true});
+document.addEventListener('touchcancel',()=>{gStart=null;});
+document.addEventListener('touchend',e=>{
+ if(!gStart)return;
+ const st=gStart;gStart=null;
+ if(settings.gestures===false||editMode||st.overlayOpen||st.menuOpen)return;
+ if(document.querySelector('.overlay.open')||$('menu').classList.contains('open'))return;
+ const t=e.changedTouches[0];
+ const dx=t.clientX-st.x,dy=t.clientY-st.y;
+ const adx=Math.abs(dx),ady=Math.abs(dy),dur=Date.now()-st.time;
  const doAction=a=>{if(a==='library'||a==='search'){renderLibrary();openOverlay('library');}
   else if(a==='shade'){renderShade();openOverlay('shade');}
   else if(a==='settings')openSettings();
   else if(a==='focus'){settings.focus=!settings.focus;saveSettings();status('Focus '+(settings.focus?'on':'off'));}};
- if(!anyOpen&&!editMode&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)){
+ const onInteractive=st.target.closest&&st.target.closest(INTERACTIVE);
+ const scrollEl=st.target.closest&&st.target.closest('.grid');
+ const dyPre=t.clientY-st.y;
+ const onScrollable=!!(scrollEl&&scrollEl.scrollHeight>scrollEl.clientHeight+4&&
+  ((dyPre<0&&scrollEl.scrollTop<scrollEl.scrollHeight-scrollEl.clientHeight-4)||
+   (dyPre>0&&scrollEl.scrollTop>4)));
+ // Horizontal page swipe: strong, fast, clearly sideways. Never from dock/widget/buttons.
+ if(adx>=80&&adx>ady*1.8&&dur<700&&!onInteractive){
   const maxPage=Math.max(0,($('pages').children.length||1)-1);
   const next=Math.max(0,Math.min(maxPage,currentPage+(dx<0?1:-1)));
+  suppressClicks(500);lastTapAt=0;
   if(next!==currentPage){currentPage=next;renderAll();}return;}
- if(!anyOpen&&dy<-70){doAction(settings.swipeUp);return;}
- if(!anyOpen&&dy>70&&e.changedTouches[0].clientY<260){doAction(settings.swipeDown);return;}
+ // Vertical swipes: empty home space only, never while scrolling a list/grid.
+ if(ady>=80&&ady>adx*1.6&&dur<700&&!onInteractive&&!onScrollable&&emptyHomeTarget(st.target)){
+  suppressClicks(500);lastTapAt=0;
+  if(dy<0)doAction(settings.swipeUp);
+  else if(st.y<200)doAction(settings.swipeDown);
+  return;}
+ // Double-tap: two short, still taps close together on empty home space only.
+ const isTap=adx<12&&ady<12&&dur<300;
+ if(!isTap||settings.doubleTapOn===false||!emptyHomeTarget(st.target)){if(!isTap)lastTapAt=0;return;}
  const now=Date.now();
- if(!anyOpen&&now-lastTap<320){const a=settings.doubleTap;
+ if(now-lastTapAt>=80&&now-lastTapAt<350&&Math.hypot(t.clientX-lastTapX,t.clientY-lastTapY)<48){
+  lastTapAt=0;suppressClicks(400);
+  const a=settings.doubleTap;
   if(a==='search'){renderLibrary();openOverlay('library');}
   else if(a==='focus'){settings.focus=!settings.focus;saveSettings();status('Focus '+(settings.focus?'on':'off'));}
   else if(a==='settings'){openSettings();}
-  else status('Lock screen placeholder — real lock needs native permission.');}
- lastTap=now;},{passive:true});
-// Long-press empty home area opens Settings
-let homeTimer=null;
+  else if(a==='lock')status('Lock screen placeholder — real lock needs native permission.');
+  return;}
+ lastTapAt=now;lastTapX=t.clientX;lastTapY=t.clientY;},{passive:true});
+// Long-press empty home area opens Settings (cancelled by any movement/scroll)
+let homeTimer=null,homeSX=0,homeSY=0;
 document.body.addEventListener('touchstart',e=>{
- if(e.target===document.body||e.target.classList.contains('grid'))
-  homeTimer=setTimeout(()=>openSettings(),700);},{passive:true});
-document.body.addEventListener('touchend',()=>clearTimeout(homeTimer));
+ if(e.touches.length!==1||document.querySelector('.overlay.open')||$('menu').classList.contains('open'))return;
+ if(!emptyHomeTarget(e.target))return;
+ homeSX=e.touches[0].clientX;homeSY=e.touches[0].clientY;
+ clearTimeout(homeTimer);
+ homeTimer=setTimeout(()=>{suppressClicks(600);openSettings();},
+  settings.longPress==='slower'?1000:750);},{passive:true});
+document.body.addEventListener('touchmove',e=>{if(!homeTimer)return;const t=e.touches[0];
+ if(Math.hypot(t.clientX-homeSX,t.clientY-homeSY)>10){clearTimeout(homeTimer);homeTimer=null;}},{passive:true});
+document.body.addEventListener('touchend',()=>{clearTimeout(homeTimer);homeTimer=null;});
+document.body.addEventListener('touchcancel',()=>{clearTimeout(homeTimer);homeTimer=null;});
 applySettings();
 (function startup(){const cached=store.get('appsCache',null);
  if(cached&&cached.length){apps=cached;renderAll();status(cached.length+' apps (cached) — refreshing…');}
