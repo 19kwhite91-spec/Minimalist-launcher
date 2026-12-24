@@ -27,30 +27,62 @@ body.dark .widget,body.dark .dock,body.dark .search{background:rgba(28,28,30,.82
 .overlay.open{display:block}body.dark .overlay{background:rgba(18,18,20,.97);color:#f5f5f7}
 .overlay h2{margin:4px 0 12px}.close{float:right;border:0;border-radius:999px;padding:8px 14px;font-weight:700}
 input[type=search],input[type=text],input[type=password],textarea,select{width:100%;padding:12px;border-radius:14px;border:1px solid #ccc;font-size:16px;margin:6px 0 12px}
-.btn{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:16px;background:#0a84ff;color:#fff;font-size:16px;font-weight:700}
+.btn{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:16px;background:var(--accent,#0a84ff);color:#fff;font-size:16px;font-weight:700}
 .btn.alt{background:#e5e5ea;color:#111}.listrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(128,128,128,.25)}
 .listrow .icon{margin:0;flex:0 0 auto}.chip{display:inline-block;margin:3px;padding:7px 12px;border-radius:999px;background:#e5e5ea;color:#111;font-weight:600}
-.chip.on{background:#0a84ff;color:#fff}.setting{margin:14px 0}.setting label{font-weight:700}
+.chip.on{background:var(--accent,#0a84ff);color:#fff}.setting{margin:14px 0}.setting label{font-weight:700}
 .sheet{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;background:#fff;color:#111;border-radius:24px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);display:none}
 .sheet.open{display:block}.sheet button{display:block;width:100%;padding:13px;margin:6px 0;border:0;border-radius:14px;background:#f2f2f7;font-size:16px;text-align:left}
 #shade{padding-top:26px}.toggle{display:inline-block;width:46%;margin:2%;padding:16px;border-radius:18px;background:#e5e5ea;color:#111;text-align:center;font-weight:700}
-.toggle.on{background:#0a84ff;color:#fff}
+.toggle.on{background:var(--accent,#0a84ff);color:#fff}
+
+/* Settings */
+#gear{font-size:20px;padding:2px 6px}
+.pills{display:flex;gap:8px;justify-content:center;align-items:center}
+.sethead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sethead h2{margin:0;flex:1;font-size:28px}
+.backbtn{border:0;background:none;color:var(--accent,#0a84ff);font-size:17px;font-weight:600;padding:6px 2px}
+.sect{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.55;margin:20px 4px 7px}
+.card{background:#fff;border-radius:16px;overflow:hidden}
+body.dark .card{background:#1c1c1e}
+.srow{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid rgba(128,128,128,.18);font-size:16px}
+.srow:last-child{border-bottom:0}
+.srow .lab{flex:1}.srow .sub{font-size:13px;opacity:.55;margin-top:2px}
+.srow .val{opacity:.5}.chev{opacity:.35;font-weight:700}
+.sicon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+.switch{position:relative;width:51px;height:31px;flex:0 0 auto}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2}
+.switch i{position:absolute;inset:0;border-radius:999px;background:#e5e5ea;transition:.2s}
+.switch i:after{content:'';position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:.2s}
+.switch input:checked+i{background:#34c759}.switch input:checked+i:after{left:22px}
+.seg{display:flex;background:rgba(128,128,128,.18);border-radius:10px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font-size:14px;font-weight:600;color:inherit}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+body.dark .seg button.on{background:#48484a;color:#fff}
+.srow select{width:auto;margin:0;padding:6px 8px;font-size:15px;border:0;background:none;color:var(--accent,#0a84ff);font-weight:600;text-align:right}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
+.swatch.on{border-color:var(--accent,#0a84ff)}
+.wallsw{width:52px;height:72px;border-radius:12px;border:3px solid transparent}
+.wallsw.on{border-color:var(--accent,#0a84ff)}
+.danger{color:#ff3b30!important}
+.about p{line-height:1.5}.about ol{line-height:1.7;padding-left:22px}
 </style></head><body>
-<div class="status"><span id="clock">9:41</span><span id="batt">🔋</span></div>
+<div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
 <div class="widget" id="widget"></div>
 <div id="apps">Loading your apps…</div>
 <div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
 <div class="rowlabel" id="suggestLabel" style="display:none">Suggested</div>
 <div class="grid" id="suggest" style="max-height:15vh;padding-bottom:2px"></div>
 <div class="grid" id="grid"></div>
-<div class="search" id="searchPill">🔍 Search</div>
+<div class="pills"><div class="search" id="searchPill">🔍 Search</div><div class="search" id="customizePill">🎨 Customize</div></div>
 <div class="dock" id="dock"></div><div class="homebar"></div>
 
 <div class="overlay" id="library"><button class="close" data-close="library">Done</button><h2>App Library</h2>
 <input type="search" id="libSearch" placeholder="Search apps">
 <div id="libCats"></div><div id="libList"></div></div>
 
-<div class="overlay" id="settings"><button class="close" data-close="settings">Done</button><h2>Customize</h2><div id="settingsBody"></div></div>
+<div class="overlay" id="settings"><div id="settingsBody"></div></div>
 
 <div class="overlay" id="shade"><button class="close" data-close="shade">Close</button><h2 id="shadeTitle">Today</h2>
 <div id="briefing"></div><div id="toggles"></div><div id="shadeNotes"></div></div>
@@ -69,7 +101,10 @@ const store={get(k,d){try{const v=localStorage.getItem('cml.'+k);return v?JSON.p
  set(k,v){try{localStorage.setItem('cml.'+k,JSON.stringify(v))}catch(e){}}};
 let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56,cols:4,labels:true,
  wallpaper:'sky',customColor:'#7fb2e5',dock:'frosted',diag:true,focus:false,doubleTap:'search',
- mindful:false,widget:0,note:''},store.get('settings',{}));
+ mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
+ dockCount:4,swipeUp:'library',swipeDown:'shade'},store.get('settings',{}));
+if(!settings.theme)settings.theme=settings.dark?'dark':'light';
+const APP_VERSION='1.1.0';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
  essentials=store.get('essentials',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
@@ -81,11 +116,17 @@ const walls={sky:'linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)',
  peach:'linear-gradient(160deg,#ffecd2,#fcb69f)'};
 function saveSettings(){store.set('settings',settings);applySettings();renderAll();}
 function applySettings(){
- document.body.classList.toggle('dark',settings.dark);
+ const dark=settings.theme==='dark'||(settings.theme==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+ settings.dark=dark;document.body.classList.toggle('dark',dark);
+ document.documentElement.style.setProperty('--accent',settings.accent||'#0a84ff');
  document.body.style.background=settings.wallpaper==='custom'?settings.customColor:(walls[settings.wallpaper]||walls.sky);
  $('diag').style.display=settings.diag?'block':'none';
+ $('widget').style.display=settings.showWidget?'block':'none';
+ $('searchPill').style.display=settings.showSearch?'block':'none';
+ if(!settings.showSuggest){$('suggest').innerHTML='';$('suggestLabel').style.display='none';}
  $('dock').className='dock '+(settings.dock==='frosted'?'':settings.dock);
 }
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='auto')saveSettings();});
 setInterval(()=>{beat++;$('beat').textContent=beat;},1000);
 document.addEventListener('touchstart',()=>{taps++;$('taps').textContent=taps;},{passive:true});
 function tick(){const n=new Date(),t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
@@ -130,15 +171,15 @@ function gridStyle(el){el.style.gridTemplateColumns='repeat('+settings.cols+',1f
 function renderAll(){const list=visibleApps();const g=$('grid');g.innerHTML='';gridStyle(g);
  folders.forEach((f,i)=>g.appendChild(folderTile(f,i)));
  list.forEach((a,i)=>g.appendChild(tile(a,i)));
- const dock=$('dock');dock.innerHTML='';list.slice(0,4).forEach((a,i)=>{const t=tile(a,i);
+ const dock=$('dock');dock.innerHTML='';list.slice(0,settings.dockCount||4).forEach((a,i)=>{const t=tile(a,i);
   if(!settings.labels)t.lastChild&&t.removeChild(t.lastChild);dock.appendChild(t);});
- const sug=history.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean).slice(0,4);
+ const sug=settings.showSuggest?history.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean).slice(0,4):[];
  $('suggestLabel').style.display=sug.length?'block':'none';
  const sg=$('suggest');sg.innerHTML='';gridStyle(sg);sug.forEach((a,i)=>sg.appendChild(tile(a,i)));
  renderLibrary();}
 async function launch(app){
  if(locked.includes(app.packageName)){
-   if(!pin){alert('Set a PIN in Customize first.');return;}
+   if(!pin){alert('Set a PIN in Settings > Apps first.');return;}
    const entered=prompt('Enter PIN for '+app.label);if(entered!==pin){status('Wrong PIN');return;}}
  if(settings.mindful&&/game|youtube|tiktok|instagram|facebook|netflix/i.test(app.label+' '+app.packageName)){
    status('Mindful pause… tap again in 3s if you still want '+app.label);
@@ -184,6 +225,9 @@ function openOverlay(id){$(id).classList.add('open');}
 function closeOverlay(id){$(id).classList.remove('open');}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
 $('searchPill').onclick=()=>{renderLibrary();openOverlay('library');};
+function openSettings(page){settingsPage=page||null;renderSettings();openOverlay('settings');}
+$('gear').onclick=()=>openSettings();
+$('customizePill').onclick=()=>openSettings('appearance');
 function openFolder(id){currentFolder=folders.find(f=>f.id===id);if(!currentFolder)return;
  $('folderTitle').textContent=currentFolder.name;const g=$('folderGrid');g.innerHTML='';gridStyle(g);
  currentFolder.apps.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean)
@@ -214,37 +258,173 @@ function openMenu(app){$('menuTitle').textContent=app.label;$('menuBody').innerH
   folders.push({id:Date.now(),name:n,apps:[app.packageName]});store.set('folders',folders);renderAll();});
  menuBtn('App info: '+app.packageName,()=>status(app.label+' · '+app.packageName));
  $('menu').classList.add('open');}
+let settingsPage=null;
 function renderSettings(){const b=$('settingsBody');b.innerHTML='';
- const add=(label,el)=>{const d=document.createElement('div');d.className='setting';
-  const l=document.createElement('label');l.textContent=label;d.appendChild(l);d.appendChild(el);b.appendChild(d);};
+ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+ const head=(title,back)=>{const h=el('div','sethead');
+  if(back){const bk=el('button','backbtn','‹ Settings');bk.onclick=()=>{settingsPage=null;renderSettings();};h.appendChild(bk);}
+  h.appendChild(el('h2',null,title));
+  const done=el('button','close','Done');done.onclick=()=>closeOverlay('settings');h.appendChild(done);b.appendChild(h);};
+ const sect=t=>b.appendChild(el('div','sect',t));
+ const card=()=>{const c=el('div','card');b.appendChild(c);return c;};
+ const row=(c,label,control,sub)=>{const r=el('div','srow');const l=el('div','lab',label);
+  if(sub)l.appendChild(el('div','sub',sub));r.appendChild(l);if(control)r.appendChild(control);c.appendChild(r);return r;};
+ const sw=(val,fn)=>{const w=el('label','switch');const i=document.createElement('input');
+  i.type='checkbox';i.checked=!!val;i.onchange=()=>fn(i.checked);w.appendChild(i);w.appendChild(el('i'));return w;};
+ const seg=(val,opts,fn)=>{const g=el('div','seg');opts.forEach(o=>{const btn=el('button',String(val)===String(o[0])?'on':'',o[1]);
+  btn.onclick=()=>{fn(o[0]);renderSettings();};g.appendChild(btn);});return g;};
  const sel=(val,opts,fn)=>{const s=document.createElement('select');
   opts.forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];
    if(String(val)===String(o[0]))op.selected=true;s.appendChild(op);});
   s.onchange=()=>fn(s.value);return s;};
- const chk=(val,fn)=>{const c=document.createElement('input');c.type='checkbox';c.checked=val;
-  c.style.width='28px';c.style.height='28px';c.onchange=()=>fn(c.checked);return c;};
- add('Dark mode',chk(settings.dark,v=>{settings.dark=v;saveSettings();}));
- add('Focus mode (essentials only)',chk(settings.focus,v=>{settings.focus=v;saveSettings();}));
- add('Mindful pause for entertainment',chk(settings.mindful,v=>{settings.mindful=v;saveSettings();}));
- add('Show labels',chk(settings.labels,v=>{settings.labels=v;saveSettings();}));
- add('Show heartbeat bar',chk(settings.diag,v=>{settings.diag=v;saveSettings();}));
- add('Grid columns',sel(settings.cols,[[3,'3'],[4,'4'],[5,'5']],v=>{settings.cols=+v;saveSettings();}));
- add('Icon size',sel(settings.size,[[48,'Small'],[56,'Medium'],[64,'Large']],v=>{settings.size=+v;saveSettings();}));
- add('Icon shape',sel(settings.shape,[['squircle','Squircle'],['circle','Circle'],['square','Square']],v=>{settings.shape=v;saveSettings();}));
- add('Wallpaper',sel(settings.wallpaper,[['sky','Sky'],['sunset','Sunset'],['forest','Forest'],['night','Night'],['grape','Grape'],['peach','Peach'],['custom','Custom color']],v=>{settings.wallpaper=v;saveSettings();}));
- const col=document.createElement('input');col.type='color';col.value=settings.customColor;
- col.onchange=()=>{settings.customColor=col.value;settings.wallpaper='custom';saveSettings();};
- add('Custom wallpaper color',col);
- add('Dock style',sel(settings.dock,[['frosted','Frosted'],['clear','Clear'],['solid','Solid']],v=>{settings.dock=v;saveSettings();}));
- add('Double-tap action',sel(settings.doubleTap,[['search','Search'],['focus','Toggle Focus'],['lock','Lock (placeholder)'],['settings','Customize']],v=>{settings.doubleTap=v;saveSettings();}));
- const pinBtn=document.createElement('button');pinBtn.className='btn alt';pinBtn.textContent=pin?'Change PIN':'Set PIN';
- pinBtn.onclick=()=>{const p=prompt('4-digit PIN');if(p){pin=p;store.set('pin',pin);renderSettings();}};
- b.appendChild(pinBtn);
- const unhide=document.createElement('button');unhide.className='btn alt';
- unhide.textContent='Unhide all apps ('+hidden.length+' hidden)';
- unhide.onclick=()=>{hidden=[];store.set('hidden',hidden);renderAll();renderSettings();};b.appendChild(unhide);
- const reload=document.createElement('button');reload.className='btn';reload.textContent='Reload apps';
- reload.onclick=()=>{closeOverlay('settings');loadApps(false);};b.appendChild(reload);}
+ const navRow=(c,icon,bg,label,sub,page)=>{const r=el('div','srow');
+  const ic=el('div','sicon',icon);ic.style.background=bg;r.appendChild(ic);
+  const l=el('div','lab',label);if(sub)l.appendChild(el('div','sub',sub));r.appendChild(l);
+  r.appendChild(el('span','chev','›'));r.onclick=()=>{settingsPage=page;renderSettings();};c.appendChild(r);};
+ const set=(k,v)=>{settings[k]=v;saveSettings();};
+
+ if(!settingsPage){head('Settings',false);
+  const c1=card();
+  navRow(c1,'🎨','#af52de','Appearance','Theme, accent, wallpaper, icons','appearance');
+  navRow(c1,'🏠','#34c759','Home','Grid, widgets, search, suggested','home');
+  navRow(c1,'⚓','#0a84ff','Dock','Style and number of apps','dock');
+  navRow(c1,'👆','#ff9500','Gestures','Swipes, double-tap, mindful pause','gestures');
+  const c2=card();
+  navRow(c2,'📱','#5856d6','Apps',apps.length+' apps · '+hidden.length+' hidden · Focus essentials','apps');
+  navRow(c2,'💾','#5ac8fa','Backup','Export, import, reset','backup');
+  navRow(c2,'ℹ️','#8e8e93','About','Version '+APP_VERSION+' · set as default home','about');
+  sect('Quick');const c3=card();
+  row(c3,'Focus mode',sw(settings.focus,v=>set('focus',v)),'Essentials only');
+  row(c3,'Dark mode',sw(settings.theme==='dark',v=>{set('theme',v?'dark':'light');renderSettings();}));
+  return;}
+
+ head({appearance:'Appearance',home:'Home',dock:'Dock',gestures:'Gestures',apps:'Apps',backup:'Backup',about:'About'}[settingsPage],true);
+
+ if(settingsPage==='appearance'){
+  sect('Theme');let c=card();
+  row(c,'Appearance',seg(settings.theme,[['light','Light'],['dark','Dark'],['auto','Auto']],v=>set('theme',v)));
+  sect('Accent color');c=card();
+  const sw1=el('div','swatches');
+  ['#0a84ff','#34c759','#fc3c44','#ff9500','#af52de','#ff2d55','#5ac8fa','#5856d6'].forEach(col=>{
+   const d=el('div','swatch'+(settings.accent===col?' on':''));d.style.background=col;
+   d.onclick=()=>{set('accent',col);renderSettings();};sw1.appendChild(d);});
+  const custom=document.createElement('input');custom.type='color';custom.value=settings.accent||'#0a84ff';
+  custom.onchange=()=>{set('accent',custom.value);renderSettings();};sw1.appendChild(custom);
+  row(c,'Accent',sw1);
+  sect('Wallpaper');c=card();
+  const ww=el('div','swatches');
+  Object.keys(walls).forEach(k=>{const d=el('div','wallsw'+(settings.wallpaper===k?' on':''));
+   d.style.background=walls[k];d.title=k;d.onclick=()=>{set('wallpaper',k);renderSettings();};ww.appendChild(d);});
+  row(c,'Wallpaper',ww);
+  const wc=document.createElement('input');wc.type='color';wc.value=settings.customColor;
+  wc.onchange=()=>{settings.customColor=wc.value;set('wallpaper','custom');renderSettings();};
+  row(c,'Custom color',wc,settings.wallpaper==='custom'?'In use':'Pick to use');
+  sect('Icons');c=card();
+  row(c,'Icon shape',seg(settings.shape,[['squircle','Squircle'],['circle','Circle'],['square','Square']],v=>set('shape',v)));
+  row(c,'Icon size',seg(settings.size,[[48,'Small'],[56,'Medium'],[64,'Large']],v=>set('size',+v)));
+  row(c,'Show labels',sw(settings.labels,v=>set('labels',v)));
+ }
+ if(settingsPage==='home'){
+  sect('Layout');let c=card();
+  row(c,'Grid columns',seg(settings.cols,[[3,'3'],[4,'4'],[5,'5']],v=>set('cols',+v)));
+  row(c,'Suggested row',sw(settings.showSuggest,v=>set('showSuggest',v)),'Recent apps under the widget');
+  row(c,'Widget stack',sw(settings.showWidget,v=>set('showWidget',v)),'Clock / calendar / notes / battery');
+  row(c,'Search pill',sw(settings.showSearch,v=>set('showSearch',v)));
+  sect('Developer');c=card();
+  row(c,'Heartbeat bar',sw(settings.diag,v=>set('diag',v)),'JS heartbeat + tap counter');
+ }
+ if(settingsPage==='dock'){
+  sect('Dock');const c=card();
+  row(c,'Dock style',seg(settings.dock,[['frosted','Frosted'],['clear','Clear'],['solid','Solid']],v=>set('dock',v)));
+  row(c,'Dock apps',seg(settings.dockCount,[[3,'3'],[4,'4'],[5,'5']],v=>set('dockCount',+v)),'First apps in your list');
+ }
+ if(settingsPage==='gestures'){
+  const acts=[['library','App Library'],['shade','Today shade'],['settings','Settings'],['focus','Toggle Focus'],['none','Nothing']];
+  sect('Swipes');let c=card();
+  row(c,'Swipe up',sel(settings.swipeUp,acts,v=>set('swipeUp',v)));
+  row(c,'Swipe down',sel(settings.swipeDown,acts,v=>set('swipeDown',v)),'From top of home screen');
+  sect('Taps');c=card();
+  row(c,'Double-tap',sel(settings.doubleTap,[['search','Search'],['focus','Toggle Focus'],['settings','Settings'],['lock','Lock (placeholder)'],['none','Nothing']],v=>set('doubleTap',v)));
+  row(c,'Mindful pause',sw(settings.mindful,v=>set('mindful',v)),'3-second pause before entertainment apps');
+ }
+ if(settingsPage==='apps'){
+  sect('Apps');let c=card();
+  const reload=row(c,'Reload apps',el('span','chev','›'),apps.length+' installed apps found');
+  reload.onclick=()=>{closeOverlay('settings');loadApps(false);};
+  sect('Hidden apps ('+hidden.length+')');c=card();
+  if(!hidden.length)row(c,'No hidden apps',null,'Long-press an app to hide it');
+  hidden.forEach(p=>{const a=apps.find(x=>x.packageName===p);
+   const r=row(c,a?a.label:p,el('span','val','Unhide'));r.onclick=()=>{
+    hidden=hidden.filter(x=>x!==p);store.set('hidden',hidden);renderAll();renderSettings();};});
+  if(hidden.length){const r=row(c,'Unhide all',null);r.classList.add('danger');
+   r.onclick=()=>{hidden=[];store.set('hidden',hidden);renderAll();renderSettings();};}
+  sect('PIN lock');c=card();
+  row(c,pin?'Change PIN':'Set PIN',el('span','chev','›'),locked.length+' app(s) PIN-locked').onclick=()=>{
+   const p=prompt('4-digit PIN');if(p===null)return;
+   if(!/^\d{4}$/.test(p)){alert('PIN must be exactly 4 digits.');return;}
+   pin=p;store.set('pin',pin);renderSettings();};
+  if(pin)row(c,'Remove PIN',null,'Also removes PIN lock from all apps').onclick=()=>{
+   if(confirm('Remove PIN and unlock all apps?')){pin='';store.set('pin','');
+    locked=[];store.set('locked',locked);renderSettings();}};
+  sect('Focus essentials ('+essentials.length+')');c=card();
+  row(c,'Focus mode',sw(settings.focus,v=>set('focus',v)),'Show essentials only on home');
+  apps.slice().sort((a,b2)=>a.label.localeCompare(b2.label)).forEach(a=>{
+   row(c,a.label,sw(essentials.includes(a.packageName),v=>{
+    essentials=v?essentials.concat(a.packageName):essentials.filter(p=>p!==a.packageName);
+    store.set('essentials',essentials);renderAll();}));});
+ }
+ if(settingsPage==='backup'){
+  const payload=()=>JSON.stringify({app:'clean-minimal-launcher',version:APP_VERSION,
+   settings,folders,hidden,locked,essentials,history,toggles},null,2);
+  sect('Export');let c=card();
+  row(c,'Download backup',el('span','chev','›'),'Settings, folders, hidden, essentials (PIN not included)').onclick=()=>{
+   try{const blob=new Blob([payload()],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='launcher-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+   catch(e){alert('Download failed: '+(e.message||e));}};
+  row(c,'Copy backup',el('span','chev','›')).onclick=async()=>{
+   try{await navigator.clipboard.writeText(payload());alert('Backup copied.');}
+   catch(e){prompt('Copy your backup:',payload());}};
+  sect('Import');c=card();
+  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';
+  const applyImport=text=>{try{const d=JSON.parse(text);
+    if(d.settings)settings=Object.assign(settings,d.settings);
+    if(Array.isArray(d.folders))folders=d.folders;
+    if(Array.isArray(d.hidden))hidden=d.hidden;
+    if(Array.isArray(d.locked))locked=d.locked;
+    if(Array.isArray(d.essentials))essentials=d.essentials;
+    if(Array.isArray(d.history))history=d.history;
+    if(d.toggles)toggles=d.toggles;
+    store.set('settings',settings);store.set('folders',folders);store.set('hidden',hidden);
+    store.set('locked',locked);store.set('essentials',essentials);store.set('history',history);
+    store.set('toggles',toggles);applySettings();renderAll();renderSettings();alert('Backup imported.');}
+   catch(e){alert('Import failed: not a valid backup.');}};
+  file.onchange=()=>{const f=file.files[0];if(!f)return;const r=new FileReader();
+   r.onload=()=>applyImport(r.result);r.readAsText(f);};
+  row(c,'Import from file',file);
+  const ta=document.createElement('textarea');ta.rows=4;ta.placeholder='Paste backup JSON here';
+  const wrap=el('div');wrap.style.padding='12px 16px';wrap.appendChild(ta);
+  const imp=el('button','btn','Import pasted backup');imp.onclick=()=>applyImport(ta.value);
+  wrap.appendChild(imp);c.appendChild(wrap);
+  sect('Reset');c=card();
+  const r=row(c,'Reset all settings',null,'Appearance, gestures, folders, hidden, PIN — apps stay installed');
+  r.classList.add('danger');
+  r.onclick=()=>{if(!confirm('Reset all launcher settings?'))return;
+   if(!confirm('Really reset? This cannot be undone without a backup.'))return;
+   ['settings','folders','hidden','locked','essentials','history','pin','toggles'].forEach(k=>localStorage.removeItem('cml.'+k));
+   location.reload();};
+ }
+ if(settingsPage==='about'){
+  sect('About');const c=card();const d=el('div','about');d.style.padding='6px 16px 14px';
+  d.innerHTML='<p><b>Clean Minimal Launcher</b><br>Version '+APP_VERSION+'</p>'
+   +'<p>'+apps.length+' installed apps · '+folders.length+' folders · '+hidden.length+' hidden · '+essentials.length+' Focus essentials</p>'
+   +'<p><b>Make it your home app:</b></p><ol>'
+   +'<li>Open Android Settings</li><li>Apps → Default apps → Home app</li>'
+   +'<li>Pick Clean Minimal Launcher</li><li>Press Home — keep your old launcher installed as a fallback</li></ol>'
+   +'<p>Long-press empty home space, tap ⚙️, or tap Customize to open these settings.</p>';
+  c.appendChild(d);
+ }
+}
 function renderShade(){const n=new Date();
  $('shadeTitle').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
  $('briefing').innerHTML='<p>'+apps.length+' apps · '+history.length+' recent · Focus '+(settings.focus?'on':'off')+'</p>';
@@ -260,20 +440,24 @@ document.addEventListener('touchstart',e=>{startY=e.touches[0].clientY;},{passiv
 document.addEventListener('touchend',e=>{if(startY===null)return;
  const dy=e.changedTouches[0].clientY-startY;startY=null;
  const anyOpen=document.querySelector('.overlay.open');
- if(!anyOpen&&dy<-70){renderLibrary();openOverlay('library');return;}
- if(!anyOpen&&dy>70&&e.changedTouches[0].clientY<260){renderShade();openOverlay('shade');return;}
+ const doAction=a=>{if(a==='library'||a==='search'){renderLibrary();openOverlay('library');}
+  else if(a==='shade'){renderShade();openOverlay('shade');}
+  else if(a==='settings')openSettings();
+  else if(a==='focus'){settings.focus=!settings.focus;saveSettings();status('Focus '+(settings.focus?'on':'off'));}};
+ if(!anyOpen&&dy<-70){doAction(settings.swipeUp);return;}
+ if(!anyOpen&&dy>70&&e.changedTouches[0].clientY<260){doAction(settings.swipeDown);return;}
  const now=Date.now();
  if(!anyOpen&&now-lastTap<320){const a=settings.doubleTap;
   if(a==='search'){renderLibrary();openOverlay('library');}
   else if(a==='focus'){settings.focus=!settings.focus;saveSettings();status('Focus '+(settings.focus?'on':'off'));}
-  else if(a==='settings'){renderSettings();openOverlay('settings');}
+  else if(a==='settings'){openSettings();}
   else status('Lock screen placeholder — real lock needs native permission.');}
  lastTap=now;},{passive:true});
-// Long-press empty home area opens Customize
+// Long-press empty home area opens Settings
 let homeTimer=null;
 document.body.addEventListener('touchstart',e=>{
  if(e.target===document.body||e.target.classList.contains('grid'))
-  homeTimer=setTimeout(()=>{renderSettings();openOverlay('settings');},700);},{passive:true});
+  homeTimer=setTimeout(()=>openSettings(),700);},{passive:true});
 document.body.addEventListener('touchend',()=>clearTimeout(homeTimer));
 applySettings();
 (function startup(){const cached=store.get('appsCache',null);
