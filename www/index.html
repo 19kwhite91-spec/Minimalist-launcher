@@ -67,6 +67,31 @@ body.dark .seg button.on{background:#48484a;color:#fff}
 .wallsw.on{border-color:var(--accent,#0a84ff)}
 .danger{color:#ff3b30!important}
 .about p{line-height:1.5}.about ol{line-height:1.7;padding-left:22px}
+/* Templates */
+.tplrow{display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid rgba(128,128,128,.18)}
+.tplrow:last-child{border-bottom:0}
+.tplinfo{flex:1;min-width:0}.tplname{font-weight:700;font-size:17px}
+.tplmeta{font-size:13px;opacity:.55;margin:2px 0 10px}
+.tplbtns{display:flex;flex-wrap:wrap;gap:6px}
+.tplbtns button{border:0;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;background:#e5e5ea;color:#111}
+body.dark .tplbtns button{background:#2c2c2e;color:#f5f5f7}
+.tplbtns button.primary{background:var(--accent,#0a84ff);color:#fff}
+.tplbtns button.dangerbtn{color:#ff3b30}
+.tplprev{width:74px;height:132px;border-radius:16px;flex:0 0 auto;padding:8px 7px;display:flex;flex-direction:column;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18);overflow:hidden}
+.tplprev.big{width:150px;height:268px;border-radius:26px;padding:14px 12px;margin:4px auto 14px}
+.tplwidget{height:16%;border-radius:7px;background:rgba(255,255,255,.82);margin-bottom:9%}
+.tplprev.darkprev .tplwidget{background:rgba(28,28,30,.85)}
+.tplgrid{display:grid;gap:7px 5px;flex:1;align-content:start}
+.tplprev.big .tplgrid{gap:13px 9px}
+.tpldot{aspect-ratio:1;margin:0 auto;width:78%}
+.tpllab{height:3px;border-radius:2px;background:rgba(255,255,255,.85);margin:3px 18% 0}
+.tplprev.darkprev .tpllab{background:rgba(255,255,255,.55)}
+.tplsearch{height:7px;border-radius:999px;background:rgba(255,255,255,.8);margin:8% 26% 0}
+.tpldock{display:flex;justify-content:space-around;align-items:center;border-radius:12px;padding:5px 3px;margin-top:9%;background:rgba(255,255,255,.68)}
+.tplprev.darkprev .tpldock{background:rgba(28,28,30,.82)}
+.tpldock.clear{background:transparent}.tpldock.solid{background:#fff}
+.tplprev.darkprev .tpldock.solid{background:#1c1c1e}
+.tpldock .tpldot{width:15%}
 </style></head><body>
 <div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
 <div class="widget" id="widget"></div>
@@ -104,7 +129,7 @@ let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56
  mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
  dockCount:4,swipeUp:'library',swipeDown:'shade'},store.get('settings',{}));
 if(!settings.theme)settings.theme=settings.dark?'dark':'light';
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
  essentials=store.get('essentials',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
@@ -114,6 +139,48 @@ const walls={sky:'linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)',
  sunset:'linear-gradient(160deg,#ff9a8b,#ff6a88,#ff99ac)',forest:'linear-gradient(160deg,#134e5e,#71b280)',
  night:'linear-gradient(160deg,#0f2027,#203a43,#2c5364)',grape:'linear-gradient(160deg,#654ea3,#eaafc8)',
  peach:'linear-gradient(160deg,#ffecd2,#fcb69f)'};
+/* ---- Templates: design your own home-screen look ---- */
+const TEMPLATE_FIELDS=['theme','accent','wallpaper','customColor','cols','shape','size','labels',
+ 'dock','dockCount','showWidget','showSuggest','showSearch','doubleTap','focus'];
+function starterTemplates(){const base={theme:'light',accent:'#0a84ff',wallpaper:'sky',customColor:'#7fb2e5',
+  cols:4,shape:'squircle',size:56,labels:true,dock:'frosted',dockCount:4,
+  showWidget:true,showSuggest:true,showSearch:true,doubleTap:'search',focus:false};
+ const mk=(name,over)=>Object.assign({},base,over,{id:'starter-'+name.toLowerCase().replace(/[^a-z]+/g,'-'),name});
+ return [mk('iOS Classic',{}),
+  mk('Minimal Dark',{theme:'dark',accent:'#5ac8fa',wallpaper:'night',labels:false,dock:'clear',showSuggest:false,doubleTap:'settings'}),
+  mk('Big & Simple',{accent:'#34c759',wallpaper:'peach',cols:3,shape:'circle',size:64,dock:'solid',dockCount:3,showSuggest:false}),
+  mk('Neon Nights',{theme:'dark',accent:'#ff2d55',wallpaper:'grape',cols:5,size:48,labels:false,dockCount:5,doubleTap:'focus'}),
+  mk('Focus',{accent:'#34c759',wallpaper:'forest',cols:3,size:64,dock:'clear',dockCount:3,
+   showWidget:false,showSuggest:false,showSearch:false,doubleTap:'focus',focus:true})];}
+let templates=store.get('templates',null);
+if(!Array.isArray(templates)){templates=store.get('templatesSeeded',false)?[]:starterTemplates();
+ store.set('templates',templates);store.set('templatesSeeded',true);}
+let templateDraft=null;
+function saveTemplates(){store.set('templates',templates);store.set('templatesSeeded',true);}
+function snapshotTemplate(name){const t={id:'tpl-'+Date.now(),name};
+ TEMPLATE_FIELDS.forEach(k=>t[k]=settings[k]);return t;}
+function applyTemplate(t){TEMPLATE_FIELDS.forEach(k=>{if(t[k]!==undefined)settings[k]=t[k];});
+ saveSettings();closeOverlay('settings');status('Template applied: '+t.name);}
+function tplPreview(t,big){const p=document.createElement('div');
+ const dark=t.theme==='dark'||(t.theme==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+ p.className='tplprev'+(big?' big':'')+(dark?' darkprev':'');
+ p.style.background=t.wallpaper==='custom'?t.customColor:(walls[t.wallpaper]||walls.sky);
+ if(t.showWidget){const w=document.createElement('div');w.className='tplwidget';p.appendChild(w);}
+ const g=document.createElement('div');g.className='tplgrid';
+ g.style.gridTemplateColumns='repeat('+(t.cols||4)+',1fr)';
+ const radius=t.shape==='circle'?'50%':t.shape==='square'?'22%':'30%';
+ const dot=(parent)=>{const cell=document.createElement('div');
+  const d=document.createElement('div');d.className='tpldot';d.style.background=t.accent||'#0a84ff';
+  d.style.borderRadius=radius;cell.appendChild(d);
+  if(t.labels&&parent===g){const l=document.createElement('div');l.className='tpllab';cell.appendChild(l);}
+  parent.appendChild(cell);};
+ for(let i=0;i<(t.cols||4)*3;i++)dot(g);
+ p.appendChild(g);
+ if(t.showSearch){const s=document.createElement('div');s.className='tplsearch';p.appendChild(s);}
+ const dock=document.createElement('div');dock.className='tpldock '+(t.dock==='frosted'?'':t.dock);
+ for(let i=0;i<(t.dockCount||4);i++){const d=document.createElement('div');d.className='tpldot';
+  d.style.background=t.accent||'#0a84ff';d.style.borderRadius=radius;dock.appendChild(d);}
+ p.appendChild(dock);return p;}
 function saveSettings(){store.set('settings',settings);applySettings();renderAll();}
 function applySettings(){
  const dark=settings.theme==='dark'||(settings.theme==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -262,7 +329,8 @@ let settingsPage=null;
 function renderSettings(){const b=$('settingsBody');b.innerHTML='';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
  const head=(title,back)=>{const h=el('div','sethead');
-  if(back){const bk=el('button','backbtn','‹ Settings');bk.onclick=()=>{settingsPage=null;renderSettings();};h.appendChild(bk);}
+  if(back){const bk=el('button','backbtn',settingsPage==='templateEdit'?'‹ Templates':'‹ Settings');
+   bk.onclick=()=>{settingsPage=settingsPage==='templateEdit'?'templates':null;renderSettings();};h.appendChild(bk);}
   h.appendChild(el('h2',null,title));
   const done=el('button','close','Done');done.onclick=()=>closeOverlay('settings');h.appendChild(done);b.appendChild(h);};
  const sect=t=>b.appendChild(el('div','sect',t));
@@ -289,6 +357,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   navRow(c1,'🏠','#34c759','Home','Grid, widgets, search, suggested','home');
   navRow(c1,'⚓','#0a84ff','Dock','Style and number of apps','dock');
   navRow(c1,'👆','#ff9500','Gestures','Swipes, double-tap, mindful pause','gestures');
+  navRow(c1,'🧩','#ff2d55','Templates',templates.length+' saved · design your own look','templates');
   const c2=card();
   navRow(c2,'📱','#5856d6','Apps',apps.length+' apps · '+hidden.length+' hidden · Focus essentials','apps');
   navRow(c2,'💾','#5ac8fa','Backup','Export, import, reset','backup');
@@ -298,7 +367,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   row(c3,'Dark mode',sw(settings.theme==='dark',v=>{set('theme',v?'dark':'light');renderSettings();}));
   return;}
 
- head({appearance:'Appearance',home:'Home',dock:'Dock',gestures:'Gestures',apps:'Apps',backup:'Backup',about:'About'}[settingsPage],true);
+ head({appearance:'Appearance',home:'Home',dock:'Dock',gestures:'Gestures',templates:'Templates',templateEdit:'Design Template',apps:'Apps',backup:'Backup',about:'About'}[settingsPage],true);
 
  if(settingsPage==='appearance'){
   sect('Theme');let c=card();
@@ -347,6 +416,87 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   row(c,'Double-tap',sel(settings.doubleTap,[['search','Search'],['focus','Toggle Focus'],['settings','Settings'],['lock','Lock (placeholder)'],['none','Nothing']],v=>set('doubleTap',v)));
   row(c,'Mindful pause',sw(settings.mindful,v=>set('mindful',v)),'3-second pause before entertainment apps');
  }
+ if(settingsPage==='templates'){
+  const design=el('button','btn','＋ Design new template');
+  design.onclick=()=>{templateDraft=snapshotTemplate('My template');templateDraft.id=null;
+   settingsPage='templateEdit';renderSettings();};
+  b.appendChild(design);
+  const saveCur=el('button','btn alt','Save current look as template');
+  saveCur.onclick=()=>{const n=prompt('Template name','My template');if(!n||!n.trim())return;
+   templates.push(snapshotTemplate(n.trim()));saveTemplates();renderSettings();};
+  b.appendChild(saveCur);
+  sect('Your templates ('+templates.length+')');const c=card();
+  if(!templates.length)row(c,'No templates yet',null,'Design one, or save your current look');
+  templates.forEach(t=>{
+   const r=el('div','tplrow');r.appendChild(tplPreview(t,false));
+   const info=el('div','tplinfo');info.appendChild(el('div','tplname',t.name));
+   info.appendChild(el('div','tplmeta',(t.theme||'light')+' · '+(t.cols||4)+'-column · '+(t.shape||'squircle')+' icons · '+(t.dock||'frosted')+' dock'));
+   const btns=el('div','tplbtns');
+   const tbtn=(label,fn,cls)=>{const btn=el('button',cls||'',label);btn.onclick=fn;btns.appendChild(btn);};
+   tbtn('Apply',()=>applyTemplate(t),'primary');
+   tbtn('Edit',()=>{templateDraft=Object.assign({},t);settingsPage='templateEdit';renderSettings();});
+   tbtn('Duplicate',()=>{const copy=Object.assign({},t,{id:'tpl-'+Date.now(),name:t.name+' copy'});
+    templates.push(copy);saveTemplates();renderSettings();});
+   tbtn('Rename',()=>{const n=prompt('Template name',t.name);if(!n||!n.trim())return;
+    t.name=n.trim();saveTemplates();renderSettings();});
+   tbtn('Delete',()=>{if(!confirm('Delete template "'+t.name+'"?'))return;
+    templates=templates.filter(x=>x!==t);saveTemplates();renderSettings();},'dangerbtn');
+   info.appendChild(btns);r.appendChild(info);c.appendChild(r);});
+  const missing=starterTemplates().filter(st=>!templates.some(t=>t.name===st.name));
+  if(missing.length){sect('Starters');const c2=card();
+   row(c2,'Restore starter templates',el('span','chev','›'),missing.map(m=>m.name).join(', ')).onclick=()=>{
+    templates=templates.concat(missing);saveTemplates();renderSettings();};}
+ }
+ if(settingsPage==='templateEdit'){
+  if(!templateDraft){templateDraft=snapshotTemplate('My template');templateDraft.id=null;}
+  const d=templateDraft;
+  const dset=(k,v)=>{d[k]=v;renderSettings();};
+  b.appendChild(tplPreview(d,true));
+  const nameWrap=el('div');nameWrap.style.padding='0 4px';
+  const nameIn=document.createElement('input');nameIn.type='text';nameIn.value=d.name||'';
+  nameIn.placeholder='Template name';nameIn.oninput=()=>{d.name=nameIn.value;};
+  nameWrap.appendChild(nameIn);b.appendChild(nameWrap);
+  sect('Theme');let c=card();
+  row(c,'Appearance',seg(d.theme,[['light','Light'],['dark','Dark'],['auto','Auto']],v=>dset('theme',v)));
+  const sw1=el('div','swatches');
+  ['#0a84ff','#34c759','#fc3c44','#ff9500','#af52de','#ff2d55','#5ac8fa','#5856d6'].forEach(col=>{
+   const s=el('div','swatch'+(d.accent===col?' on':''));s.style.background=col;
+   s.onclick=()=>dset('accent',col);sw1.appendChild(s);});
+  const custom=document.createElement('input');custom.type='color';custom.value=d.accent||'#0a84ff';
+  custom.onchange=()=>dset('accent',custom.value);sw1.appendChild(custom);
+  row(c,'Accent',sw1);
+  sect('Wallpaper');c=card();
+  const ww=el('div','swatches');
+  Object.keys(walls).forEach(k=>{const s=el('div','wallsw'+(d.wallpaper===k?' on':''));
+   s.style.background=walls[k];s.title=k;s.onclick=()=>dset('wallpaper',k);ww.appendChild(s);});
+  row(c,'Wallpaper',ww);
+  const wc=document.createElement('input');wc.type='color';wc.value=d.customColor||'#7fb2e5';
+  wc.onchange=()=>{d.customColor=wc.value;dset('wallpaper','custom');};
+  row(c,'Custom color',wc,d.wallpaper==='custom'?'In use':'Pick to use');
+  sect('Layout & icons');c=card();
+  row(c,'Grid columns',seg(d.cols,[[3,'3'],[4,'4'],[5,'5']],v=>dset('cols',+v)));
+  row(c,'Icon shape',seg(d.shape,[['squircle','Squircle'],['circle','Circle'],['square','Square']],v=>dset('shape',v)));
+  row(c,'Icon size',seg(d.size,[[48,'Small'],[56,'Medium'],[64,'Large']],v=>dset('size',+v)));
+  row(c,'Show labels',sw(d.labels,v=>dset('labels',v)));
+  sect('Dock');c=card();
+  row(c,'Dock style',seg(d.dock,[['frosted','Frosted'],['clear','Clear'],['solid','Solid']],v=>dset('dock',v)));
+  row(c,'Dock apps',seg(d.dockCount,[[3,'3'],[4,'4'],[5,'5']],v=>dset('dockCount',+v)));
+  sect('Home elements');c=card();
+  row(c,'Widget stack',sw(d.showWidget,v=>dset('showWidget',v)));
+  row(c,'Suggested row',sw(d.showSuggest,v=>dset('showSuggest',v)));
+  row(c,'Search pill',sw(d.showSearch,v=>dset('showSearch',v)));
+  row(c,'Focus mode',sw(d.focus,v=>dset('focus',v)),'Essentials only when applied');
+  sect('Gestures');c=card();
+  row(c,'Double-tap',sel(d.doubleTap,[['search','Search'],['focus','Toggle Focus'],['settings','Settings'],['lock','Lock (placeholder)'],['none','Nothing']],v=>dset('doubleTap',v)));
+  const doSave=apply=>{const name=(d.name||'').trim();if(!name){alert('Give your template a name.');return;}
+   d.name=name;let saved;
+   if(d.id&&templates.some(t=>t.id===d.id)){saved=Object.assign(templates.find(t=>t.id===d.id),d);}
+   else{saved=Object.assign({},d,{id:'tpl-'+Date.now()});templates.push(saved);}
+   saveTemplates();templateDraft=null;
+   if(apply)applyTemplate(saved);else{settingsPage='templates';renderSettings();}};
+  const saveBtn=el('button','btn','Save template');saveBtn.onclick=()=>doSave(false);b.appendChild(saveBtn);
+  const applyBtn=el('button','btn alt','Save & Apply');applyBtn.onclick=()=>doSave(true);b.appendChild(applyBtn);
+ }
  if(settingsPage==='apps'){
   sect('Apps');let c=card();
   const reload=row(c,'Reload apps',el('span','chev','›'),apps.length+' installed apps found');
@@ -375,9 +525,9 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
  }
  if(settingsPage==='backup'){
   const payload=()=>JSON.stringify({app:'clean-minimal-launcher',version:APP_VERSION,
-   settings,folders,hidden,locked,essentials,history,toggles},null,2);
+   settings,folders,hidden,locked,essentials,history,toggles,templates},null,2);
   sect('Export');let c=card();
-  row(c,'Download backup',el('span','chev','›'),'Settings, folders, hidden, essentials (PIN not included)').onclick=()=>{
+  row(c,'Download backup',el('span','chev','›'),'Settings, templates, folders, hidden, essentials (PIN not included)').onclick=()=>{
    try{const blob=new Blob([payload()],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
     a.download='launcher-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -395,6 +545,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
     if(Array.isArray(d.essentials))essentials=d.essentials;
     if(Array.isArray(d.history))history=d.history;
     if(d.toggles)toggles=d.toggles;
+    if(Array.isArray(d.templates)){templates=d.templates;saveTemplates();}
     store.set('settings',settings);store.set('folders',folders);store.set('hidden',hidden);
     store.set('locked',locked);store.set('essentials',essentials);store.set('history',history);
     store.set('toggles',toggles);applySettings();renderAll();renderSettings();alert('Backup imported.');}
@@ -411,7 +562,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   r.classList.add('danger');
   r.onclick=()=>{if(!confirm('Reset all launcher settings?'))return;
    if(!confirm('Really reset? This cannot be undone without a backup.'))return;
-   ['settings','folders','hidden','locked','essentials','history','pin','toggles'].forEach(k=>localStorage.removeItem('cml.'+k));
+   ['settings','folders','hidden','locked','essentials','history','pin','toggles','templates','templatesSeeded'].forEach(k=>localStorage.removeItem('cml.'+k));
    location.reload();};
  }
  if(settingsPage==='about'){
