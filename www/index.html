@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Clean Minimal Launcher</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:-apple-system,"SF Pro Display",system-ui,Roboto,sans-serif;color:#111}
+  body{background:linear-gradient(160deg,#a8c8ec 0%,#dfe9f5 45%,#f6e8dd 100%);overflow:hidden}
+  .status{display:flex;justify-content:space-between;padding:14px 22px 4px;font-weight:600;font-size:15px}
+  .widget{margin:14px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.55);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .widget .time{font-size:42px;font-weight:700;letter-spacing:-1px}
+  .widget .date{opacity:.65;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;padding:18px 22px}
+  .app{text-align:center;font-size:12px}
+  .icon{width:60px;height:60px;margin:0 auto 6px;border-radius:16px;display:grid;place-items:center;
+    font-size:28px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  .dots{text-align:center;letter-spacing:6px;opacity:.7}
+  .search{margin:8px auto;width:max-content;padding:6px 14px;border-radius:999px;
+    background:rgba(255,255,255,.45);backdrop-filter:blur(14px);font-size:13px}
+  .dock{position:absolute;left:14px;right:14px;bottom:16px;display:flex;justify-content:space-around;
+    padding:12px 8px;border-radius:30px;background:rgba(255,255,255,.42);
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+  .dock .icon{margin:0}
+  .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
+    width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
+  #apps{padding:0 22px;font-size:13px;opacity:.75}
+</style>
+</head>
+<body>
+  <div class="status"><span id="clock">9:41</span><span>5G ▂▄▆ 🔋</span></div>
+  <div class="widget"><div class="time" id="bigtime">9:41</div><div class="date" id="date"></div></div>
+  <div class="grid" id="grid"></div>
+  <div id="apps">Prototype shell — real installed apps load here via the LauncherApps native plugin.</div>
+  <div class="dots">● ○</div>
+  <div class="search">🔍 Search</div>
+  <div class="dock" id="dock"></div>
+  <div class="homebar"></div>
+<script>
+  const demo=[["Phone","📞","#34c759"],["Messages","💬","#30d158"],["Safari","🧭","#0a84ff"],["Mail","✉️","#1c7ef2"],
+    ["Photos","🌼","#ffffff"],["Camera","📷","#48484a"],["Maps","🗺️","#63d471"],["Clock","🕘","#000000"],
+    ["Weather","☀️","#3a7bd5"],["Notes","📝","#ffd60a"],["Music","🎵","#fc3c44"],["Settings","⚙️","#8e8e93"]];
+  const grid=document.getElementById('grid'),dock=document.getElementById('dock');
+  function tile([name,glyph,bg]){const d=document.createElement('div');d.className='app';
+    d.innerHTML=`<div class="icon" style="background:${bg}">${glyph}</div>${name}`;
+    d.onclick=()=>launch(name);return d;}
+  demo.slice(0,8).forEach(a=>grid.appendChild(tile(a)));
+  demo.slice(0,4).forEach(a=>dock.appendChild(tile(a)));
+  function tick(){const n=new Date(),t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
+    document.getElementById('clock').textContent=t;document.getElementById('bigtime').textContent=t;
+    document.getElementById('date').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
+  tick();setInterval(tick,30000);
+  async function launch(name){
+    // Real path: Capacitor.Plugins.LauncherApps.launchApp({packageName})
+    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
+    if(P){try{await P.launchApp({packageName:name});return;}catch(e){}}
+    document.getElementById('apps').textContent='Tapped '+name+' (prototype — native launch wires in Step 3)';
+  }
+  // On device: list real apps
+  (async()=>{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
+    if(!P)return;try{const r=await P.listApps();
+      document.getElementById('apps').textContent=r.apps.length+' installed apps found';}catch(e){}})();
+</script>
+</body>
+</html>
