@@ -1,6 +1,10 @@
 package com.kyle.cleanminimallauncher;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 
@@ -16,14 +20,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.io.ByteArrayOutputStream;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Native bridge: list launchable installed apps + launch by package name.
  * JS: Capacitor.Plugins.LauncherApps.listApps() / .launchApp({packageName})
  *
- * TODO Step 3: real icon extraction — loadIcon() -> Bitmap -> base64 PNG
- * data URL per app (cache it; do it off the UI thread). Icons are the
- * main remaining piece before the home screen shows Kyle's real apps.
+ * Icons: loadIcon() -> 96px Bitmap -> base64 PNG data URL, cached in
+ * memory, all on the IO thread.
  * Badges need a NotificationListenerService + user granting notification
  * access in Settings — separate step, not in this stub.
  */
@@ -33,6 +38,29 @@ public class LauncherAppsPlugin extends Plugin {
     // PackageManager queries + label loading are slow on low-RAM phones;
     // never run them on Capacitor's main/UI thread or startup freezes.
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final ConcurrentHashMap<String,String> ICON_CACHE = new ConcurrentHashMap<>();
+
+    private String iconDataUrl(PackageManager pm, ResolveInfo info, String pkg) {
+        String cached = ICON_CACHE.get(pkg);
+        if (cached != null) return cached;
+        try {
+            Drawable d = info.loadIcon(pm);
+            if (d == null) return null;
+            int size = 96;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            bmp.recycle();
+            String url = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            ICON_CACHE.put(pkg, url);
+            return url;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     @PluginMethod
     public void listApps(final PluginCall call) {
@@ -47,6 +75,7 @@ public class LauncherAppsPlugin extends Plugin {
                 // Cache each label once; loadLabel() in a sort comparator
                 // re-loads resources O(n log n) times and can ANR.
                 List<String[]> rows = new ArrayList<>();
+                java.util.HashMap<String,ResolveInfo> byPkg = new java.util.HashMap<>();
                 for (ResolveInfo info : found) {
                     String pkg = info.activityInfo.packageName;
                     if (pkg.equals(self)) continue; // don't list ourselves
@@ -56,6 +85,7 @@ public class LauncherAppsPlugin extends Plugin {
                         pkg,
                         info.activityInfo.name
                     });
+                    byPkg.put(pkg, info);
                 }
                 Collections.sort(rows, (a, b) -> a[0].compareToIgnoreCase(b[0]));
 
@@ -65,7 +95,8 @@ public class LauncherAppsPlugin extends Plugin {
                     app.put("label", row[0]);
                     app.put("packageName", row[1]);
                     app.put("activityName", row[2]);
-                    // app.put("icon", iconToBase64(...)); // Step 3
+                    String icon = iconDataUrl(pm, byPkg.get(row[1]), row[1]);
+                    if (icon != null) app.put("icon", icon);
                     apps.put(app);
                 }
                 JSObject result = new JSObject();
