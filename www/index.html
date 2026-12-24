@@ -9,8 +9,7 @@
   html,body{margin:0;height:100%;font-family:-apple-system,"SF Pro Display",system-ui,Roboto,sans-serif;color:#111}
   body{background:linear-gradient(160deg,#a8c8ec 0%,#dfe9f5 45%,#f6e8dd 100%);overflow:hidden}
   .status{display:flex;justify-content:space-between;padding:14px 22px 4px;font-weight:600;font-size:15px}
-  .widget{margin:14px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.55);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .widget{margin:14px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 8px 24px rgba(0,0,0,.08)}
   .widget .time{font-size:42px;font-weight:700;letter-spacing:-1px}
   .widget .date{opacity:.65;font-size:15px}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;padding:18px 22px}
@@ -19,10 +18,9 @@
     font-size:28px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
   .dots{text-align:center;letter-spacing:6px;opacity:.7}
   .search{margin:8px auto;width:max-content;padding:6px 14px;border-radius:999px;
-    background:rgba(255,255,255,.45);backdrop-filter:blur(14px);font-size:13px}
+    background:rgba(255,255,255,.72);font-size:13px}
   .dock{position:absolute;left:14px;right:14px;bottom:16px;display:flex;justify-content:space-around;
-    padding:12px 8px;border-radius:30px;background:rgba(255,255,255,.42);
-    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+    padding:12px 8px;border-radius:30px;background:rgba(255,255,255,.68)}
   .dock .icon{margin:0}
   .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
     width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
@@ -58,10 +56,23 @@
     if(P){try{await P.launchApp({packageName:name});return;}catch(e){}}
     document.getElementById('apps').textContent='Tapped '+name+' (prototype — native launch wires in Step 3)';
   }
-  // On device: list real apps
-  (async()=>{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
-    if(!P)return;try{const r=await P.listApps();
-      document.getElementById('apps').textContent=r.apps.length+' installed apps found';}catch(e){}})();
+  // On device: list real apps AFTER first paint so startup never blocks.
+  function loadApps(){
+    const el=document.getElementById('apps');
+    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
+    if(!P){el.textContent='Prototype shell — open in the Android app to load real apps.';return;}
+    el.textContent='Loading your apps…';
+    P.listApps().then(r=>{
+      el.textContent=(r&&r.apps?r.apps.length:0)+' installed apps found';
+    }).catch(e=>{
+      el.textContent='Could not load app list — tap Search to retry.';
+    });
+  }
+  if('requestIdleCallback' in window){
+    requestIdleCallback(loadApps,{timeout:2000});
+  }else{
+    setTimeout(loadApps,600);
+  }
 </script>
 </body>
 </html>
