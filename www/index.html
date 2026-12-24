@@ -123,6 +123,30 @@ body.pack-candy .icon img{filter:saturate(1.65) brightness(1.1)}
 .widget.large{padding:24px 20px}.widget.large .big{font-size:52px}
 input[type=range]{width:150px}
 #libMath{padding:12px 4px;font-size:20px;font-weight:700}
+
+/* v1.3.2 menu rework */
+.sheet{left:10px;right:10px;bottom:10px;border-radius:28px;padding:10px 14px 14px;max-height:82vh;overflow-y:auto}
+body.dark .sheet{background:#1c1c1e;color:#f5f5f7}
+.sheet:before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:rgba(128,128,128,.45);margin:2px auto 10px}
+.sheet h3{margin:2px 6px 10px;font-size:20px}
+.sheet button{display:flex;align-items:center;gap:12px;padding:14px 14px;margin:0;border-radius:0;background:transparent;border-bottom:1px solid rgba(128,128,128,.16);font-size:16px;color:inherit;min-height:52px}
+.sheet button:last-child{border-bottom:0}
+.sheet button:active{background:rgba(128,128,128,.14)}
+.sheet .mgroup{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.5;margin:14px 6px 4px}
+.sheet .mcard{background:#f2f2f7;border-radius:18px;overflow:hidden}
+body.dark .sheet .mcard{background:#2c2c2e}
+.sheet .dangerbtn{color:#ff3b30;font-weight:600}
+.overlay{padding:20px 16px 40px}
+.overlay h2{font-size:28px;letter-spacing:-.02em}
+.close{background:rgba(128,128,128,.18);color:inherit;min-height:40px;padding:8px 16px}
+.btn{min-height:52px;border-radius:18px}
+.btn.alt{background:#fff}
+body.dark .btn.alt{background:#2c2c2e;color:#f5f5f7}
+#deleteFolder{color:#ff3b30}
+.chip{min-height:40px;padding:10px 14px}
+.listrow{min-height:56px}
+input[type=search],input[type=text],input[type=password],textarea,select{border:0;background:#fff;border-radius:16px;padding:14px}
+body.dark input,body.dark textarea,body.dark select{background:#2c2c2e;color:#f5f5f7}
 </style></head><body>
 <div id="wall"></div>
 <div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
@@ -466,11 +490,14 @@ $('menuBackdrop').addEventListener('click',()=>{
 document.querySelectorAll('.overlay,.sheet').forEach(o=>{
  ['touchstart','touchmove','touchend'].forEach(ev=>
   o.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));});
-function menuBtn(label,fn){const b=document.createElement('button');b.textContent=label;
- b.onclick=()=>{closeMenu();fn();};$('menuBody').appendChild(b);}
+function menuGroup(t){const g=document.createElement('div');g.className='mgroup';g.textContent=t;$('menuBody').appendChild(g);
+ const c=document.createElement('div');c.className='mcard';$('menuBody').appendChild(c);menuCard=c;}
+let menuCard=null;
+function menuBtn(label,fn,cls){const b=document.createElement('button');b.textContent=label;
+ if(cls||label.includes('Uninstall'))b.className='dangerbtn';b.onclick=()=>{closeMenu();fn();};(menuCard||$('menuBody')).appendChild(b);}
 function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody').innerHTML='';
- menuBtn('Open',()=>launch(app));
- menuBtn(hidden.includes(app.packageName)?'Unhide app':'Hide app',()=>{
+ menuCard=null;menuGroup('App');menuBtn('▶️ Open',()=>launch(app));
+ menuGroup('Organize');menuBtn(hidden.includes(app.packageName)?'👁️ Unhide app':'🙈 Hide app',()=>{
   hidden=hidden.includes(app.packageName)?hidden.filter(p=>p!==app.packageName):hidden.concat(app.packageName);
   store.set('hidden',hidden);renderAll();status(app.label+' '+(hidden.includes(app.packageName)?'hidden':'unhidden'));});
  menuBtn(locked.includes(app.packageName)?'Remove PIN lock':'PIN-lock app',()=>{
@@ -490,7 +517,7 @@ function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody'
   store.set('unpinned',unpinned);renderAll();
   status(displayLabel(app)+(unpinned.includes(app.packageName)?' is library-only now':' pinned to home'));});
  menuBtn('✏️ Rearrange apps (edit mode)',()=>setEditMode(true));
- menuBtn('🎨 Customize icon (symbol + color)',()=>{
+ menuGroup('Customize');menuBtn('🎨 Customize icon (symbol + color)',()=>{
   const cur=customIcons[app.packageName]||{};
   const sym=prompt('Emoji or symbol for '+displayLabel(app)+' (blank = real icon)',cur.symbol||'');
   if(sym===null)return;
@@ -504,7 +531,7 @@ function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody'
   else if(cur.symbol)customIcons[app.packageName]={symbol:cur.symbol,color:cur.color};
   else delete customIcons[app.packageName];
   store.set('customIcons',customIcons);renderAll();});
- menuBtn('ℹ️ App info',async()=>{const P=plugin();
+ menuGroup('Manage');menuBtn('ℹ️ App info',async()=>{const P=plugin();
   if(P&&P.openAppInfo){try{await withTimeout(P.openAppInfo({packageName:app.packageName}),8000,'openAppInfo');}
    catch(e){status('App info failed: '+(e.message||e));}}
   else status(app.label+' · '+app.packageName+' (native app info needs updated APK)');});
