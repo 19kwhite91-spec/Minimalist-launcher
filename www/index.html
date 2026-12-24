@@ -34,7 +34,7 @@
   <div class="status"><span id="clock">9:41</span><span>5G ▂▄▆ 🔋</span></div>
   <div class="widget"><div class="time" id="bigtime">9:41</div><div class="date" id="date"></div></div>
   <button id="loadapps" type="button">Load my apps</button>
-  <div id="apps">Tap “Load my apps” — nothing native runs until you do.</div>
+  <div id="apps">Loading your apps…</div>
   <div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
   <div class="grid" id="grid"></div>
   <div class="dock" id="dock"></div>
@@ -84,24 +84,55 @@
       if(i<4){const c=d.cloneNode(true);c.onclick=()=>launchApp(app);dock.appendChild(c);}
     });
   }
-  loadBtn.addEventListener('click',async()=>{
-    countTap();
+  const CACHE_KEY='cleanMinimalLauncher.apps.v1';
+  let loading=false;
+  function readCache(){
+    try{
+      const raw=localStorage.getItem(CACHE_KEY);
+      if(!raw)return null;
+      const apps=JSON.parse(raw);
+      return Array.isArray(apps)&&apps.length?apps:null;
+    }catch(e){return null;}
+  }
+  function writeCache(apps){
+    try{localStorage.setItem(CACHE_KEY,JSON.stringify(apps));}catch(e){}
+  }
+  async function loadApps(auto){
+    if(loading)return;
     const P=plugin();
     if(!P){statusEl.textContent='LauncherApps plugin not found — are you running the APK (not a browser)?';return;}
+    loading=true;
     loadBtn.disabled=true;
-    statusEl.textContent='Loading your apps…';
+    statusEl.textContent=auto?'Refreshing your apps…':'Loading your apps…';
     try{
       const r=await withTimeout(P.listApps(),10000,'listApps');
       const apps=(r&&r.apps)||[];
       renderApps(apps);
+      writeCache(apps);
       statusEl.textContent=apps.length+' installed apps found — tap one to launch it.';
       loadBtn.textContent='Reload my apps';
     }catch(e){
       statusEl.textContent='Could not load apps: '+errText(e)+' — tap Load to retry.';
     }finally{
+      loading=false;
       loadBtn.disabled=false;
     }
-  });
+  }
+  loadBtn.addEventListener('click',()=>{countTap();loadApps(false);});
+  // Startup: home renders first. Cached apps paint instantly (no native
+  // call), then a delayed background refresh updates grid + cache. The
+  // delay keeps first paint/taps responsive even if listApps is slow.
+  (function startup(){
+    const cached=readCache();
+    if(cached){
+      renderApps(cached);
+      statusEl.textContent=cached.length+' apps (cached) — refreshing…';
+      loadBtn.textContent='Reload my apps';
+    }
+    const kick=()=>setTimeout(()=>loadApps(true),800);
+    if(window.requestIdleCallback){requestIdleCallback(kick,{timeout:2000});}
+    else{kick();}
+  })();
 </script>
 </body>
 </html>
