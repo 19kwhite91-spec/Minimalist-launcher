@@ -1,0 +1,57 @@
+name: Build debug APK
+
+# Cloud build without a computer: push this repo to GitHub, then
+# Actions tab -> "Build debug APK" -> Run workflow. Download the
+# clean-minimal-launcher-debug-apk artifact, unzip, install app-debug.apk
+# on the Moto G. Debug APK is auto-signed with a debug key: fine for
+# Kyle's own phone, NOT for Google Play (see README signing notes).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Generate Android project (first run) or sync
+        run: |
+          if [ ! -f android/gradlew ]; then
+            # Preserve our hand-written native files across generation
+            cp -r android /tmp/android-overlay
+            rm -rf android
+            npx cap add android
+            # Overlay manifest, plugin, MainActivity, strings
+            cp /tmp/android-overlay/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            cp /tmp/android-overlay/app/src/main/java/com/kyle/cleanminimallauncher/*.java \
+               android/app/src/main/java/com/kyle/cleanminimallauncher/
+            cp /tmp/android-overlay/app/src/main/res/values/strings.xml \
+               android/app/src/main/res/values/strings.xml
+          fi
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-minimal-launcher-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
