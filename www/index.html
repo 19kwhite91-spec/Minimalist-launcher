@@ -1,138 +1,283 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Clean Minimal Launcher</title>
 <style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;font-family:-apple-system,"SF Pro Display",system-ui,Roboto,sans-serif;color:#111}
-  body{background:linear-gradient(160deg,#a8c8ec 0%,#dfe9f5 45%,#f6e8dd 100%);overflow:hidden}
-  .status{display:flex;justify-content:space-between;padding:14px 22px 4px;font-weight:600;font-size:15px}
-  .widget{margin:14px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 8px 24px rgba(0,0,0,.08)}
-  .widget .time{font-size:42px;font-weight:700;letter-spacing:-1px}
-  .widget .date{opacity:.65;font-size:15px}
-  #loadapps{display:block;width:calc(100% - 36px);margin:10px 18px;padding:18px;border:0;border-radius:18px;background:#0a84ff;color:#fff;font-size:20px;font-weight:700}
-  #loadapps:disabled{opacity:.55}
-  #apps{padding:0 22px;font-size:14px;min-height:20px}
-  #diag{margin:8px 18px;padding:8px;border-radius:12px;background:rgba(0,0,0,.78);color:#7CFC90;font:600 13px monospace;text-align:center}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 12px;padding:14px 20px 110px;overflow-y:auto;max-height:52vh}
-  .app{text-align:center;font-size:12px;word-break:break-word}
-  .icon{width:56px;height:56px;margin:0 auto 6px;border-radius:15px;display:grid;place-items:center;
-    font-size:24px;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
-  .dots{text-align:center;letter-spacing:6px;opacity:.7}
-  .search{margin:8px auto;width:max-content;padding:6px 14px;border-radius:999px;
-    background:rgba(255,255,255,.72);font-size:13px}
-  .dock{position:absolute;left:14px;right:14px;bottom:16px;display:flex;justify-content:space-around;
-    padding:12px 8px;border-radius:30px;background:rgba(255,255,255,.68)}
-  .dock .icon{margin:0}
-  .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
-    width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
-</style>
-</head>
-<body>
-  <div class="status"><span id="clock">9:41</span><span>5G ▂▄▆ 🔋</span></div>
-  <div class="widget"><div class="time" id="bigtime">9:41</div><div class="date" id="date"></div></div>
-  <button id="loadapps" type="button">Load my apps</button>
-  <div id="apps">Loading your apps…</div>
-  <div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
-  <div class="grid" id="grid"></div>
-  <div class="dock" id="dock"></div>
-  <div class="homebar"></div>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:system-ui,Roboto,sans-serif;overflow:hidden}
+body{color:#111;background:linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)}
+body.dark{color:#f5f5f7}
+.status{display:flex;justify-content:space-between;padding:14px 22px 4px;font-weight:600}
+.widget{margin:12px 18px;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+body.dark .widget,body.dark .dock,body.dark .search{background:rgba(28,28,30,.82);color:#f5f5f7}
+.widget .big{font-size:40px;font-weight:700}.widget .sub{opacity:.65}
+#apps{padding:2px 22px;font-size:13px;min-height:18px}
+#diag{margin:6px 18px;padding:6px;border-radius:10px;background:rgba(0,0,0,.78);color:#7CFC90;font:600 12px monospace;text-align:center}
+.rowlabel{padding:6px 22px 0;font-size:12px;font-weight:700;opacity:.7;text-transform:uppercase}
+.grid{display:grid;gap:16px 10px;padding:12px 18px;overflow-y:auto;max-height:46vh}
+.app{text-align:center;font-size:12px;word-break:break-word;position:relative}
+.icon{margin:0 auto 5px;display:grid;place-items:center;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15);overflow:hidden;background:#8e8e93}
+.icon img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:-4px;right:calc(50% - 34px);background:#ff3b30;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700}
+.search{margin:6px auto;width:max-content;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.72);font-size:13px}
+.dock{position:absolute;left:14px;right:14px;bottom:16px;display:flex;justify-content:space-around;padding:10px 8px;border-radius:30px;background:rgba(255,255,255,.68)}
+.dock.clear{background:transparent;box-shadow:none}.dock.solid{background:#fff}body.dark .dock.solid{background:#1c1c1e}
+.homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
+.overlay{position:fixed;inset:0;background:rgba(242,242,247,.97);color:#111;z-index:20;padding:18px;overflow-y:auto;display:none}
+.overlay.open{display:block}body.dark .overlay{background:rgba(18,18,20,.97);color:#f5f5f7}
+.overlay h2{margin:4px 0 12px}.close{float:right;border:0;border-radius:999px;padding:8px 14px;font-weight:700}
+input[type=search],input[type=text],input[type=password],textarea,select{width:100%;padding:12px;border-radius:14px;border:1px solid #ccc;font-size:16px;margin:6px 0 12px}
+.btn{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:16px;background:#0a84ff;color:#fff;font-size:16px;font-weight:700}
+.btn.alt{background:#e5e5ea;color:#111}.listrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(128,128,128,.25)}
+.listrow .icon{margin:0;flex:0 0 auto}.chip{display:inline-block;margin:3px;padding:7px 12px;border-radius:999px;background:#e5e5ea;color:#111;font-weight:600}
+.chip.on{background:#0a84ff;color:#fff}.setting{margin:14px 0}.setting label{font-weight:700}
+.sheet{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;background:#fff;color:#111;border-radius:24px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);display:none}
+.sheet.open{display:block}.sheet button{display:block;width:100%;padding:13px;margin:6px 0;border:0;border-radius:14px;background:#f2f2f7;font-size:16px;text-align:left}
+#shade{padding-top:26px}.toggle{display:inline-block;width:46%;margin:2%;padding:16px;border-radius:18px;background:#e5e5ea;color:#111;text-align:center;font-weight:700}
+.toggle.on{background:#0a84ff;color:#fff}
+</style></head><body>
+<div class="status"><span id="clock">9:41</span><span id="batt">🔋</span></div>
+<div class="widget" id="widget"></div>
+<div id="apps">Loading your apps…</div>
+<div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
+<div class="rowlabel" id="suggestLabel" style="display:none">Suggested</div>
+<div class="grid" id="suggest" style="max-height:15vh;padding-bottom:2px"></div>
+<div class="grid" id="grid"></div>
+<div class="search" id="searchPill">🔍 Search</div>
+<div class="dock" id="dock"></div><div class="homebar"></div>
+
+<div class="overlay" id="library"><button class="close" data-close="library">Done</button><h2>App Library</h2>
+<input type="search" id="libSearch" placeholder="Search apps">
+<div id="libCats"></div><div id="libList"></div></div>
+
+<div class="overlay" id="settings"><button class="close" data-close="settings">Done</button><h2>Customize</h2><div id="settingsBody"></div></div>
+
+<div class="overlay" id="shade"><button class="close" data-close="shade">Close</button><h2 id="shadeTitle">Today</h2>
+<div id="briefing"></div><div id="toggles"></div><div id="shadeNotes"></div></div>
+
+<div class="overlay" id="folderView"><button class="close" data-close="folderView">Done</button><h2 id="folderTitle">Folder</h2>
+<div class="grid" id="folderGrid" style="max-height:none"></div>
+<button class="btn alt" id="renameFolder">Rename folder</button>
+<button class="btn alt" id="deleteFolder">Delete folder</button></div>
+
+<div class="sheet" id="menu"><h3 id="menuTitle"></h3><div id="menuBody"></div>
+<button onclick="closeMenu()">Cancel</button></div>
+
 <script>
-  const grid=document.getElementById('grid'),dock=document.getElementById('dock');
-  const statusEl=document.getElementById('apps');
-  const loadBtn=document.getElementById('loadapps');
-  const colors=['#34c759','#0a84ff','#fc3c44','#ff9500','#af52de','#5ac8fa','#ff2d55','#5856d6'];
-  let taps=0;
-  function countTap(){taps++;document.getElementById('taps').textContent=taps;}
-  document.addEventListener('touchstart',()=>{document.getElementById('diag').style.background='rgba(10,90,40,.9)';},{passive:true});
-  let beat=0;
-  setInterval(()=>{beat++;document.getElementById('beat').textContent=beat;},1000);
-  function tick(){const n=new Date(),t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
-    document.getElementById('clock').textContent=t;document.getElementById('bigtime').textContent=t;
-    document.getElementById('date').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
-  tick();setInterval(tick,30000);
-  function plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;}
-  function withTimeout(promise,ms,label){
-    return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out after '+(ms/1000)+'s')),ms))]);
-  }
-  function errText(e){return (e&&e.message)?e.message:String(e);}
-  async function launchApp(app){
-    countTap();
-    const P=plugin();
-    if(!P){statusEl.textContent='Plugin missing — cannot launch '+app.label;return;}
-    statusEl.textContent='Launching '+app.label+'…';
-    try{
-      await withTimeout(P.launchApp({packageName:app.packageName}),10000,'launchApp');
-      statusEl.textContent='Launched '+app.label;
-    }catch(e){
-      statusEl.textContent='Could not launch '+app.label+': '+errText(e);
-    }
-  }
-  function renderApps(apps){
-    grid.innerHTML='';dock.innerHTML='';
-    apps.forEach((app,i)=>{
-      const d=document.createElement('div');d.className='app';
-      const letter=(app.label||'?').trim().charAt(0).toUpperCase()||'?';
-      const icon=document.createElement('div');icon.className='icon';
-      icon.style.background=colors[i%colors.length];icon.textContent=letter;
-      const name=document.createElement('div');name.textContent=app.label||app.packageName;
-      d.appendChild(icon);d.appendChild(name);
-      d.onclick=()=>launchApp(app);
-      grid.appendChild(d);
-      if(i<4){const c=d.cloneNode(true);c.onclick=()=>launchApp(app);dock.appendChild(c);}
-    });
-  }
-  const CACHE_KEY='cleanMinimalLauncher.apps.v1';
-  let loading=false;
-  function readCache(){
-    try{
-      const raw=localStorage.getItem(CACHE_KEY);
-      if(!raw)return null;
-      const apps=JSON.parse(raw);
-      return Array.isArray(apps)&&apps.length?apps:null;
-    }catch(e){return null;}
-  }
-  function writeCache(apps){
-    try{localStorage.setItem(CACHE_KEY,JSON.stringify(apps));}catch(e){}
-  }
-  async function loadApps(auto){
-    if(loading)return;
-    const P=plugin();
-    if(!P){statusEl.textContent='LauncherApps plugin not found — are you running the APK (not a browser)?';return;}
-    loading=true;
-    loadBtn.disabled=true;
-    statusEl.textContent=auto?'Refreshing your apps…':'Loading your apps…';
-    try{
-      const r=await withTimeout(P.listApps(),10000,'listApps');
-      const apps=(r&&r.apps)||[];
-      renderApps(apps);
-      writeCache(apps);
-      statusEl.textContent=apps.length+' installed apps found — tap one to launch it.';
-      loadBtn.textContent='Reload my apps';
-    }catch(e){
-      statusEl.textContent='Could not load apps: '+errText(e)+' — tap Load to retry.';
-    }finally{
-      loading=false;
-      loadBtn.disabled=false;
-    }
-  }
-  loadBtn.addEventListener('click',()=>{countTap();loadApps(false);});
-  // Startup: home renders first. Cached apps paint instantly (no native
-  // call), then a delayed background refresh updates grid + cache. The
-  // delay keeps first paint/taps responsive even if listApps is slow.
-  (function startup(){
-    const cached=readCache();
-    if(cached){
-      renderApps(cached);
-      statusEl.textContent=cached.length+' apps (cached) — refreshing…';
-      loadBtn.textContent='Reload my apps';
-    }
-    const kick=()=>setTimeout(()=>loadApps(true),800);
-    if(window.requestIdleCallback){requestIdleCallback(kick,{timeout:2000});}
-    else{kick();}
-  })();
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('cml.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('cml.'+k,JSON.stringify(v))}catch(e){}}};
+let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56,cols:4,labels:true,
+ wallpaper:'sky',customColor:'#7fb2e5',dock:'frosted',diag:true,focus:false,doubleTap:'search',
+ mindful:false,widget:0,note:''},store.get('settings',{}));
+let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
+ locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
+ essentials=store.get('essentials',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
+let taps=0,beat=0,currentFolder=null,libCat='All';
+const colors=['#34c759','#0a84ff','#fc3c44','#ff9500','#af52de','#5ac8fa','#ff2d55','#5856d6'];
+const walls={sky:'linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)',
+ sunset:'linear-gradient(160deg,#ff9a8b,#ff6a88,#ff99ac)',forest:'linear-gradient(160deg,#134e5e,#71b280)',
+ night:'linear-gradient(160deg,#0f2027,#203a43,#2c5364)',grape:'linear-gradient(160deg,#654ea3,#eaafc8)',
+ peach:'linear-gradient(160deg,#ffecd2,#fcb69f)'};
+function saveSettings(){store.set('settings',settings);applySettings();renderAll();}
+function applySettings(){
+ document.body.classList.toggle('dark',settings.dark);
+ document.body.style.background=settings.wallpaper==='custom'?settings.customColor:(walls[settings.wallpaper]||walls.sky);
+ $('diag').style.display=settings.diag?'block':'none';
+ $('dock').className='dock '+(settings.dock==='frosted'?'':settings.dock);
+}
+setInterval(()=>{beat++;$('beat').textContent=beat;},1000);
+document.addEventListener('touchstart',()=>{taps++;$('taps').textContent=taps;},{passive:true});
+function tick(){const n=new Date(),t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
+ $('clock').textContent=t;renderWidget(n);}
+function renderWidget(n){n=n||new Date();const w=$('widget');const kind=settings.widget%4;
+ const date=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+ if(kind===0)w.innerHTML='<div class="big">'+n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'')+'</div><div class="sub">'+date+'</div>';
+ else if(kind===1)w.innerHTML='<div class="big">'+n.getDate()+'</div><div class="sub">'+date+' · tap for notes</div>';
+ else if(kind===2)w.innerHTML='<div class="big" style="font-size:24px">📝 Notes</div><div class="sub">'+(settings.note||'Tap to write a note')+'</div>';
+ else w.innerHTML='<div class="big" style="font-size:24px">🔋 Battery</div><div class="sub" id="battSub">Checking…</div>';
+ if(kind===3&&navigator.getBattery)navigator.getBattery().then(b=>{const e=$('battSub');if(e)e.textContent=Math.round(b.level*100)+'%'+(b.charging?' · charging':'');
+  $('batt').textContent='🔋 '+Math.round(b.level*100)+'%';}).catch(()=>{});
+}
+$('widget').onclick=()=>{if(settings.widget%4===2){const n=prompt('Note',settings.note||'');if(n!==null){settings.note=n;saveSettings();}}
+ else{settings.widget++;saveSettings();}};
+tick();setInterval(tick,30000);
+function plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;}
+function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(label+' timed out')),ms))]);}
+function status(t){$('apps').textContent=t;}
+function visibleApps(){let list=apps.filter(a=>!hidden.includes(a.packageName));
+ if(settings.focus&&essentials.length)list=list.filter(a=>essentials.includes(a.packageName));return list;}
+function iconEl(app,i){const d=document.createElement('div');d.className='icon';
+ const s=settings.size;d.style.width=s+'px';d.style.height=s+'px';d.style.fontSize=Math.round(s*.42)+'px';
+ d.style.borderRadius=settings.shape==='circle'?'50%':settings.shape==='square'?'8px':'28%';
+ if(app.icon){const img=document.createElement('img');img.src=app.icon;img.alt='';d.appendChild(img);}
+ else{d.style.background=colors[i%colors.length];d.textContent=(app.label||'?').trim().charAt(0).toUpperCase()||'?';}
+ return d;}
+function tile(app,i){const d=document.createElement('div');d.className='app';d.appendChild(iconEl(app,i));
+ if(settings.labels){const n=document.createElement('div');n.textContent=app.label;d.appendChild(n);}
+ let timer=null,long=false;
+ d.addEventListener('touchstart',()=>{long=false;timer=setTimeout(()=>{long=true;openMenu(app);},550);},{passive:true});
+ d.addEventListener('touchend',()=>clearTimeout(timer));
+ d.onclick=()=>{if(!long)launch(app);};return d;}
+function folderTile(f,i){const d=document.createElement('div');d.className='app';
+ const ic=document.createElement('div');ic.className='icon';const s=settings.size;
+ ic.style.width=s+'px';ic.style.height=s+'px';ic.style.background='rgba(120,120,128,.35)';ic.textContent='📁';
+ ic.style.borderRadius=settings.shape==='circle'?'50%':'28%';d.appendChild(ic);
+ const b=document.createElement('span');b.className='badge';b.textContent=f.apps.length;d.appendChild(b);
+ if(settings.labels){const n=document.createElement('div');n.textContent=f.name;d.appendChild(n);}
+ d.onclick=()=>openFolder(f.id);return d;}
+function gridStyle(el){el.style.gridTemplateColumns='repeat('+settings.cols+',1fr)';}
+function renderAll(){const list=visibleApps();const g=$('grid');g.innerHTML='';gridStyle(g);
+ folders.forEach((f,i)=>g.appendChild(folderTile(f,i)));
+ list.forEach((a,i)=>g.appendChild(tile(a,i)));
+ const dock=$('dock');dock.innerHTML='';list.slice(0,4).forEach((a,i)=>{const t=tile(a,i);
+  if(!settings.labels)t.lastChild&&t.removeChild(t.lastChild);dock.appendChild(t);});
+ const sug=history.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean).slice(0,4);
+ $('suggestLabel').style.display=sug.length?'block':'none';
+ const sg=$('suggest');sg.innerHTML='';gridStyle(sg);sug.forEach((a,i)=>sg.appendChild(tile(a,i)));
+ renderLibrary();}
+async function launch(app){
+ if(locked.includes(app.packageName)){
+   if(!pin){alert('Set a PIN in Customize first.');return;}
+   const entered=prompt('Enter PIN for '+app.label);if(entered!==pin){status('Wrong PIN');return;}}
+ if(settings.mindful&&/game|youtube|tiktok|instagram|facebook|netflix/i.test(app.label+' '+app.packageName)){
+   status('Mindful pause… tap again in 3s if you still want '+app.label);
+   await new Promise(r=>setTimeout(r,3000));}
+ const P=plugin();if(!P){status('Plugin missing — cannot launch '+app.label);return;}
+ status('Launching '+app.label+'…');
+ try{await withTimeout(P.launchApp({packageName:app.packageName}),10000,'launchApp');
+  history=[app.packageName].concat(history.filter(p=>p!==app.packageName)).slice(0,12);
+  store.set('history',history);status('Launched '+app.label);renderAll();}
+ catch(e){status('Could not launch '+app.label+': '+(e.message||e));}}
+let loading=false;
+async function loadApps(auto){if(loading)return;const P=plugin();
+ if(!P){status('LauncherApps plugin not found — run the APK, not a browser.');return;}
+ loading=true;status(auto?'Refreshing your apps…':'Loading your apps…');
+ try{const r=await withTimeout(P.listApps(),15000,'listApps');apps=(r&&r.apps)||[];
+  // Cache WITHOUT icons: base64 icons for 100+ apps can blow localStorage quota.
+  store.set('appsCache',apps.map(a=>({label:a.label,packageName:a.packageName,activityName:a.activityName})));
+  status(apps.length+' installed apps — long-press for options.');renderAll();}
+ catch(e){status('Could not load apps: '+(e.message||e));}finally{loading=false;}}
+function category(a){const s=(a.label+' '+a.packageName).toLowerCase();
+ if(/game|play games|roblox|minecraft|fortnite/.test(s))return'Games';
+ if(/youtube|netflix|spotify|music|video|tiktok|twitch/.test(s))return'Media';
+ if(/facebook|instagram|messenger|whatsapp|snapchat|discord|telegram|twitter/.test(s))return'Social';
+ if(/bank|pay|cash|wallet|shop|amazon|ebay|temu/.test(s))return'Money & Shopping';
+ if(/settings|files|clock|camera|photos|maps|calendar|notes|calculator/.test(s))return'Utilities';
+ return'Other';}
+function renderLibrary(){const cats=['All','Games','Media','Social','Money & Shopping','Utilities','Other'];
+ const c=$('libCats');c.innerHTML='';cats.forEach(cat=>{const s=document.createElement('span');
+  s.className='chip'+(libCat===cat?' on':'');s.textContent=cat;s.onclick=()=>{libCat=cat;renderLibrary();};c.appendChild(s);});
+ const q=($('libSearch').value||'').toLowerCase();const list=$('libList');list.innerHTML='';
+ apps.filter(a=>!hidden.includes(a.packageName))
+  .filter(a=>libCat==='All'||category(a)===libCat)
+  .filter(a=>!q||a.label.toLowerCase().includes(q))
+  .sort((a,b)=>a.label.localeCompare(b.label))
+  .forEach((a,i)=>{const r=document.createElement('div');r.className='listrow';
+   r.appendChild(iconEl(a,i));const n=document.createElement('div');n.textContent=a.label;r.appendChild(n);
+   let timer=null,long=false;
+   r.addEventListener('touchstart',()=>{long=false;timer=setTimeout(()=>{long=true;openMenu(a);},550);},{passive:true});
+   r.addEventListener('touchend',()=>clearTimeout(timer));
+   r.onclick=()=>{if(!long){closeOverlay('library');launch(a);}};list.appendChild(r);});}
+$('libSearch').addEventListener('input',renderLibrary);
+function openOverlay(id){$(id).classList.add('open');}
+function closeOverlay(id){$(id).classList.remove('open');}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
+$('searchPill').onclick=()=>{renderLibrary();openOverlay('library');};
+function openFolder(id){currentFolder=folders.find(f=>f.id===id);if(!currentFolder)return;
+ $('folderTitle').textContent=currentFolder.name;const g=$('folderGrid');g.innerHTML='';gridStyle(g);
+ currentFolder.apps.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean)
+  .forEach((a,i)=>g.appendChild(tile(a,i)));openOverlay('folderView');}
+$('renameFolder').onclick=()=>{const n=prompt('Folder name',currentFolder.name);
+ if(n){currentFolder.name=n;store.set('folders',folders);openFolder(currentFolder.id);renderAll();}};
+$('deleteFolder').onclick=()=>{folders=folders.filter(f=>f.id!==currentFolder.id);
+ store.set('folders',folders);closeOverlay('folderView');renderAll();};
+function closeMenu(){$('menu').classList.remove('open');}
+function menuBtn(label,fn){const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{closeMenu();fn();};$('menuBody').appendChild(b);}
+function openMenu(app){$('menuTitle').textContent=app.label;$('menuBody').innerHTML='';
+ menuBtn('Open',()=>launch(app));
+ menuBtn(hidden.includes(app.packageName)?'Unhide app':'Hide app',()=>{
+  hidden=hidden.includes(app.packageName)?hidden.filter(p=>p!==app.packageName):hidden.concat(app.packageName);
+  store.set('hidden',hidden);renderAll();status(app.label+' '+(hidden.includes(app.packageName)?'hidden':'unhidden'));});
+ menuBtn(locked.includes(app.packageName)?'Remove PIN lock':'PIN-lock app',()=>{
+  if(!pin){const p=prompt('Set a 4-digit PIN');if(!p)return;pin=p;store.set('pin',pin);}
+  locked=locked.includes(app.packageName)?locked.filter(p=>p!==app.packageName):locked.concat(app.packageName);
+  store.set('locked',locked);status(app.label+(locked.includes(app.packageName)?' locked':' unlocked'));});
+ menuBtn(essentials.includes(app.packageName)?'Remove from Focus essentials':'Add to Focus essentials',()=>{
+  essentials=essentials.includes(app.packageName)?essentials.filter(p=>p!==app.packageName):essentials.concat(app.packageName);
+  store.set('essentials',essentials);renderAll();});
+ folders.forEach(f=>menuBtn('Add to folder: '+f.name,()=>{
+  if(!f.apps.includes(app.packageName))f.apps.push(app.packageName);
+  store.set('folders',folders);renderAll();status(app.label+' added to '+f.name);}));
+ menuBtn('New folder with this app',()=>{const n=prompt('Folder name','Folder');if(!n)return;
+  folders.push({id:Date.now(),name:n,apps:[app.packageName]});store.set('folders',folders);renderAll();});
+ menuBtn('App info: '+app.packageName,()=>status(app.label+' · '+app.packageName));
+ $('menu').classList.add('open');}
+function renderSettings(){const b=$('settingsBody');b.innerHTML='';
+ const add=(label,el)=>{const d=document.createElement('div');d.className='setting';
+  const l=document.createElement('label');l.textContent=label;d.appendChild(l);d.appendChild(el);b.appendChild(d);};
+ const sel=(val,opts,fn)=>{const s=document.createElement('select');
+  opts.forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];
+   if(String(val)===String(o[0]))op.selected=true;s.appendChild(op);});
+  s.onchange=()=>fn(s.value);return s;};
+ const chk=(val,fn)=>{const c=document.createElement('input');c.type='checkbox';c.checked=val;
+  c.style.width='28px';c.style.height='28px';c.onchange=()=>fn(c.checked);return c;};
+ add('Dark mode',chk(settings.dark,v=>{settings.dark=v;saveSettings();}));
+ add('Focus mode (essentials only)',chk(settings.focus,v=>{settings.focus=v;saveSettings();}));
+ add('Mindful pause for entertainment',chk(settings.mindful,v=>{settings.mindful=v;saveSettings();}));
+ add('Show labels',chk(settings.labels,v=>{settings.labels=v;saveSettings();}));
+ add('Show heartbeat bar',chk(settings.diag,v=>{settings.diag=v;saveSettings();}));
+ add('Grid columns',sel(settings.cols,[[3,'3'],[4,'4'],[5,'5']],v=>{settings.cols=+v;saveSettings();}));
+ add('Icon size',sel(settings.size,[[48,'Small'],[56,'Medium'],[64,'Large']],v=>{settings.size=+v;saveSettings();}));
+ add('Icon shape',sel(settings.shape,[['squircle','Squircle'],['circle','Circle'],['square','Square']],v=>{settings.shape=v;saveSettings();}));
+ add('Wallpaper',sel(settings.wallpaper,[['sky','Sky'],['sunset','Sunset'],['forest','Forest'],['night','Night'],['grape','Grape'],['peach','Peach'],['custom','Custom color']],v=>{settings.wallpaper=v;saveSettings();}));
+ const col=document.createElement('input');col.type='color';col.value=settings.customColor;
+ col.onchange=()=>{settings.customColor=col.value;settings.wallpaper='custom';saveSettings();};
+ add('Custom wallpaper color',col);
+ add('Dock style',sel(settings.dock,[['frosted','Frosted'],['clear','Clear'],['solid','Solid']],v=>{settings.dock=v;saveSettings();}));
+ add('Double-tap action',sel(settings.doubleTap,[['search','Search'],['focus','Toggle Focus'],['lock','Lock (placeholder)'],['settings','Customize']],v=>{settings.doubleTap=v;saveSettings();}));
+ const pinBtn=document.createElement('button');pinBtn.className='btn alt';pinBtn.textContent=pin?'Change PIN':'Set PIN';
+ pinBtn.onclick=()=>{const p=prompt('4-digit PIN');if(p){pin=p;store.set('pin',pin);renderSettings();}};
+ b.appendChild(pinBtn);
+ const unhide=document.createElement('button');unhide.className='btn alt';
+ unhide.textContent='Unhide all apps ('+hidden.length+' hidden)';
+ unhide.onclick=()=>{hidden=[];store.set('hidden',hidden);renderAll();renderSettings();};b.appendChild(unhide);
+ const reload=document.createElement('button');reload.className='btn';reload.textContent='Reload apps';
+ reload.onclick=()=>{closeOverlay('settings');loadApps(false);};b.appendChild(reload);}
+function renderShade(){const n=new Date();
+ $('shadeTitle').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+ $('briefing').innerHTML='<p>'+apps.length+' apps · '+history.length+' recent · Focus '+(settings.focus?'on':'off')+'</p>';
+ const t=$('toggles');t.innerHTML='';
+ Object.keys(toggles).forEach(k=>{const d=document.createElement('div');
+  d.className='toggle'+(toggles[k]?' on':'');d.textContent=k+(toggles[k]?' On':' Off');
+  d.onclick=()=>{toggles[k]=!toggles[k];store.set('toggles',toggles);
+   if(k==='Focus'){settings.focus=toggles[k];saveSettings();}renderShade();};t.appendChild(d);});
+ $('shadeNotes').innerHTML=settings.note?'<p>📝 '+settings.note.replace(/</g,'&lt;')+'</p>':'';}
+// Gestures: swipe up = library, swipe down = shade, double-tap = configured
+let startY=null,lastTap=0;
+document.addEventListener('touchstart',e=>{startY=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{if(startY===null)return;
+ const dy=e.changedTouches[0].clientY-startY;startY=null;
+ const anyOpen=document.querySelector('.overlay.open');
+ if(!anyOpen&&dy<-70){renderLibrary();openOverlay('library');return;}
+ if(!anyOpen&&dy>70&&e.changedTouches[0].clientY<260){renderShade();openOverlay('shade');return;}
+ const now=Date.now();
+ if(!anyOpen&&now-lastTap<320){const a=settings.doubleTap;
+  if(a==='search'){renderLibrary();openOverlay('library');}
+  else if(a==='focus'){settings.focus=!settings.focus;saveSettings();status('Focus '+(settings.focus?'on':'off'));}
+  else if(a==='settings'){renderSettings();openOverlay('settings');}
+  else status('Lock screen placeholder — real lock needs native permission.');}
+ lastTap=now;},{passive:true});
+// Long-press empty home area opens Customize
+let homeTimer=null;
+document.body.addEventListener('touchstart',e=>{
+ if(e.target===document.body||e.target.classList.contains('grid'))
+  homeTimer=setTimeout(()=>{renderSettings();openOverlay('settings');},700);},{passive:true});
+document.body.addEventListener('touchend',()=>clearTimeout(homeTimer));
+applySettings();
+(function startup(){const cached=store.get('appsCache',null);
+ if(cached&&cached.length){apps=cached;renderAll();status(cached.length+' apps (cached) — refreshing…');}
+ const kick=()=>setTimeout(()=>loadApps(true),800);
+ if(window.requestIdleCallback)requestIdleCallback(kick,{timeout:2000});else kick();})();
+</script></body></html>
