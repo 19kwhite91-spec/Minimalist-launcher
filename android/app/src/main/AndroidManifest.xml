@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MERGE NOTES (Step 2 scaffold):
+  `npx cap add android` generates the full android/ project incl. its own
+  AndroidManifest.xml. Do NOT replace it wholesale — merge these pieces in:
+    1. The <queries> block (lets us see launchable apps on Android 11+
+       WITHOUT the broad QUERY_ALL_PACKAGES permission).
+    2. The HOME / DEFAULT / LAUNCHER categories on MainActivity's
+       intent-filter (this is what makes Android offer this app as a
+       default Home app). Keep Capacitor's existing MAIN/LAUNCHER filter
+       or combine into one filter as shown.
+    3. launchMode="singleTask", stateNotNeeded="true",
+       excludeFromRecents="true" on MainActivity (launcher behavior:
+       pressing Home returns here instead of stacking copies).
+  QUERY_ALL_PACKAGES: only add if <queries> proves insufficient.
+  Google Play restricts it — a launcher is an allowed use case, but it
+  triggers a Play declaration/review. Prefer <queries> first.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- See other apps that can be launched (Android 11+ package visibility) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <!-- <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" /> -->
+
+    <application
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <!-- Normal app entry -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- THIS makes it a home-screen replacement -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
