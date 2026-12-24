@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"^6.2.0","@capacitor/core":"^6.2.0"},"description":"Clean Minimal Launcher - iOS-style Android launcher (Capacitor wrapper)","devDependencies":{"@capacitor/cli":"^6.2.0"},"name":"clean-minimal-launcher","private":true,"scripts":{"copy":"npx cap copy android","open":"npx cap open android","sync":"npx cap sync android"},"version":"0.1.0"}
