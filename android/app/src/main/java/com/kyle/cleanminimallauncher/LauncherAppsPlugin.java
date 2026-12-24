@@ -1,6 +1,12 @@
 package com.kyle.cleanminimallauncher;
 
+import android.app.role.RoleManager;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -29,8 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Icons: loadIcon() -> 96px Bitmap -> base64 PNG data URL, cached in
  * memory, all on the IO thread.
- * Badges need a NotificationListenerService + user granting notification
- * access in Settings — separate step, not in this stub.
+ * Badges: BadgeService (NotificationListenerService) counts active
+ * notifications per package after the user grants notification access;
+ * getBadges() reads that map and reports whether access is granted.
  */
 @CapacitorPlugin(name = "LauncherApps")
 public class LauncherAppsPlugin extends Plugin {
@@ -125,5 +132,123 @@ public class LauncherAppsPlugin extends Plugin {
             | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         getContext().startActivity(launch);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void openAppInfo(PluginCall call) {
+        String pkg = call.getString("packageName");
+        if (pkg == null || pkg.isEmpty()) {
+            call.reject("packageName is required");
+            return;
+        }
+        try {
+            Intent intent = new Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + pkg));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("openAppInfo failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void uninstallApp(PluginCall call) {
+        String pkg = call.getString("packageName");
+        if (pkg == null || pkg.isEmpty()) {
+            call.reject("packageName is required");
+            return;
+        }
+        try {
+            // Android shows its own uninstall confirmation; we cannot
+            // (and should not) remove apps silently.
+            Intent intent = new Intent(Intent.ACTION_DELETE,
+                Uri.parse("package:" + pkg));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("uninstallApp failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void openDefaultHomeSettings(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            Intent intent = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                RoleManager roles = (RoleManager)
+                    ctx.getSystemService(Context.ROLE_SERVICE);
+                if (roles != null
+                        && roles.isRoleAvailable(RoleManager.ROLE_HOME)
+                        && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
+                    intent = roles.createRequestRoleIntent(
+                        RoleManager.ROLE_HOME);
+                }
+            }
+            if (intent == null) {
+                intent = new Intent(Settings.ACTION_HOME_SETTINGS);
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(Settings.ACTION_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(fallback);
+                call.resolve();
+            } catch (Exception e2) {
+                call.reject("openDefaultHomeSettings failed: "
+                    + e2.getMessage());
+            }
+        }
+    }
+
+    @PluginMethod
+    public void openNotificationAccess(PluginCall call) {
+        try {
+            Intent intent = new Intent(
+                Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("openNotificationAccess failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void getBadges(PluginCall call) {
+        try {
+            String enabled = Settings.Secure.getString(
+                getContext().getContentResolver(),
+                "enabled_notification_listeners");
+            boolean granted = false;
+            if (enabled != null) {
+                ComponentName ours = new ComponentName(getContext(),
+                    BadgeService.class);
+                for (String part : enabled.split(":")) {
+                    ComponentName cn =
+                        ComponentName.unflattenFromString(part);
+                    if (ours.equals(cn)) { granted = true; break; }
+                }
+            }
+            JSObject badges = new JSObject();
+            if (granted) {
+                for (java.util.Map.Entry<String, Integer> e
+                        : BadgeService.COUNTS.entrySet()) {
+                    badges.put(e.getKey(), e.getValue());
+                }
+            }
+            JSObject result = new JSObject();
+            result.put("badges", badges);
+            result.put("granted", granted);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("getBadges failed: " + e.getMessage());
+        }
     }
 }
