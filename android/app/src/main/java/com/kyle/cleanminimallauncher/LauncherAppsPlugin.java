@@ -11,8 +11,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Native bridge: list launchable installed apps + launch by package name.
@@ -27,30 +30,51 @@ import java.util.List;
 @CapacitorPlugin(name = "LauncherApps")
 public class LauncherAppsPlugin extends Plugin {
 
-    @PluginMethod
-    public void listApps(PluginCall call) {
-        PackageManager pm = getContext().getPackageManager();
-        Intent main = new Intent(Intent.ACTION_MAIN, null);
-        main.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> found = pm.queryIntentActivities(main, 0);
-        Collections.sort(found, (a, b) ->
-            a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
+    // PackageManager queries + label loading are slow on low-RAM phones;
+    // never run them on Capacitor's main/UI thread or startup freezes.
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
-        JSArray apps = new JSArray();
-        String self = getContext().getPackageName();
-        for (ResolveInfo info : found) {
-            String pkg = info.activityInfo.packageName;
-            if (pkg.equals(self)) continue; // don't list ourselves
-            JSObject app = new JSObject();
-            app.put("label", info.loadLabel(pm).toString());
-            app.put("packageName", pkg);
-            app.put("activityName", info.activityInfo.name);
-            // app.put("icon", iconToBase64(info.loadIcon(pm))); // Step 3
-            apps.put(app);
-        }
-        JSObject result = new JSObject();
-        result.put("apps", apps);
-        call.resolve(result);
+    @PluginMethod
+    public void listApps(final PluginCall call) {
+        IO.execute(() -> {
+            try {
+                PackageManager pm = getContext().getPackageManager();
+                Intent main = new Intent(Intent.ACTION_MAIN, null);
+                main.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> found = pm.queryIntentActivities(main, 0);
+                String self = getContext().getPackageName();
+
+                // Cache each label once; loadLabel() in a sort comparator
+                // re-loads resources O(n log n) times and can ANR.
+                List<String[]> rows = new ArrayList<>();
+                for (ResolveInfo info : found) {
+                    String pkg = info.activityInfo.packageName;
+                    if (pkg.equals(self)) continue; // don't list ourselves
+                    CharSequence label = info.loadLabel(pm);
+                    rows.add(new String[]{
+                        label != null ? label.toString() : pkg,
+                        pkg,
+                        info.activityInfo.name
+                    });
+                }
+                Collections.sort(rows, (a, b) -> a[0].compareToIgnoreCase(b[0]));
+
+                JSArray apps = new JSArray();
+                for (String[] row : rows) {
+                    JSObject app = new JSObject();
+                    app.put("label", row[0]);
+                    app.put("packageName", row[1]);
+                    app.put("activityName", row[2]);
+                    // app.put("icon", iconToBase64(...)); // Step 3
+                    apps.put(app);
+                }
+                JSObject result = new JSObject();
+                result.put("apps", apps);
+                call.resolve(result);
+            } catch (Exception e) {
+                call.reject("listApps failed: " + e.getMessage());
+            }
+        });
     }
 
     @PluginMethod
