@@ -147,6 +147,27 @@ body.dark .btn.alt{background:#2c2c2e;color:#f5f5f7}
 .listrow{min-height:56px}
 input[type=search],input[type=text],input[type=password],textarea,select{border:0;background:#fff;border-radius:16px;padding:14px}
 body.dark input,body.dark textarea,body.dark select{background:#2c2c2e;color:#f5f5f7}
+
+/* v1.3.3 app drawer */
+#library{padding:20px 14px 40px}
+#library h2{margin-bottom:2px}
+#libCount{opacity:.55;font-size:14px;margin:0 4px 12px}
+#libCats{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+#libCats::-webkit-scrollbar{display:none}
+#libCats .chip{flex:0 0 auto;margin:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+body.dark #libCats .chip{background:#2c2c2e;color:#f5f5f7}
+#libCats .chip.on{background:var(--accent,#0a84ff);color:#fff}
+.libgroup{margin:14px 0 6px}
+.libletter{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--accent,#0a84ff);color:#fff;font-weight:800;font-size:15px;margin:0 4px 8px}
+.libcard{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+body.dark .libcard{background:#1c1c1e}
+.libcard .listrow{padding:12px 14px}
+.libcard .listrow:active{background:rgba(128,128,128,.14)}
+.libcard .listrow .nm{flex:1;font-size:16px;font-weight:600}
+.libcard .listrow .cat{font-size:12px;opacity:.5}
+#libRail{position:fixed;right:4px;top:50%;transform:translateY(-50%);z-index:25;display:flex;flex-direction:column;gap:1px}
+#libRail span{font-size:11px;font-weight:700;color:var(--accent,#0a84ff);padding:2px 6px;text-align:center}
+#libEmpty{text-align:center;opacity:.55;padding:40px 20px;font-size:16px}
 </style></head><body>
 <div id="wall"></div>
 <div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
@@ -160,10 +181,10 @@ body.dark input,body.dark textarea,body.dark select{background:#2c2c2e;color:#f5
 <div class="pills"><div class="search" id="searchPill">🔍 Search</div><div class="search" id="customizePill">🎨 Customize</div></div>
 <div class="dock" id="dock"></div><div class="homebar"></div>
 
-<div class="overlay" id="library"><button class="close" data-close="library">Done</button><h2>App Library</h2>
+<div class="overlay" id="library"><button class="close" data-close="library">Done</button><h2>App Library</h2><div id="libCount"></div>
 <input type="search" id="libSearch" placeholder="Search apps or type math like 24*7">
 <div id="libMath"></div><div id="libRecent"></div>
-<div id="libCats"></div><div id="libList"></div></div>
+<div id="libCats"></div><div id="libList"></div><div id="libRail"></div></div>
 
 <div class="overlay" id="settings"><div id="settingsBody"></div></div>
 
@@ -189,7 +210,7 @@ let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56
  mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
  dockCount:4,swipeUp:'library',swipeDown:'shade',gestures:true,doubleTapOn:true,longPress:'normal',iconPack:'ios',wallPhoto:'',wallBlur:0,wallDim:0,pages:1,widgetSize:'medium',badges:true,eventName:'',eventDate:''},store.get('settings',{}));
 if(!settings.theme)settings.theme=settings.dark?'dark':'light';
-const APP_VERSION='1.3.2';
+const APP_VERSION='1.3.3';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
  essentials=store.get('essentials',[]),order=store.get('order',[]),dockOrder=store.get('dockOrder',[]),unpinned=store.get('unpinned',[]),customIcons=store.get('customIcons',{}),recentSearches=store.get('recentSearches',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
@@ -453,10 +474,23 @@ function renderLibrary(){const cats=['All','Games','Media','Social','Money & Sho
   .filter(a=>libCat==='All'||category(a)===libCat)
   .filter(a=>!q||a.label.toLowerCase().includes(q)||displayLabel(a).toLowerCase().includes(q))
   .sort((a,b)=>a.label.localeCompare(b.label));
- libResults.forEach((a,i)=>{const r=document.createElement('div');r.className='listrow';
-   r.appendChild(iconEl(a,i));const n=document.createElement('div');n.textContent=displayLabel(a);r.appendChild(n);
-   const lp=attachLongPress(r,()=>openMenu(a));
-   r.onclick=()=>{if(lp.wasLong())return;saveRecentSearch();closeOverlay('library');launch(a);};list.appendChild(r);});}
+ $('libCount').textContent=libResults.length+' apps'+(libCat!=='All'?' · '+libCat:'');
+ const rail=$('libRail');rail.innerHTML='';
+ if(!libResults.length){const e=document.createElement('div');e.id='libEmpty';e.textContent='No apps match. Try another search.';list.appendChild(e);return;}
+ let curLetter=null,card=null;
+ libResults.forEach((a,i)=>{const letter=(displayLabel(a).trim().charAt(0)||'#').toUpperCase();
+  const L=/[A-Z]/.test(letter)?letter:'#';
+  if(L!==curLetter){curLetter=L;const g=document.createElement('div');g.className='libgroup';g.id='lib-'+L;
+   const h=document.createElement('span');h.className='libletter';h.textContent=L;g.appendChild(h);
+   card=document.createElement('div');card.className='libcard';g.appendChild(card);list.appendChild(g);
+   const rs=document.createElement('span');rs.textContent=L;
+   rs.onclick=()=>{const t=document.getElementById('lib-'+L);if(t)t.scrollIntoView({behavior:'smooth'});};
+   rail.appendChild(rs);}
+  const r=document.createElement('div');r.className='listrow';
+  r.appendChild(iconEl(a,i));const n=document.createElement('div');n.className='nm';n.textContent=displayLabel(a);r.appendChild(n);
+  const ct=document.createElement('div');ct.className='cat';ct.textContent=category(a);r.appendChild(ct);
+  const lp=attachLongPress(r,()=>openMenu(a));
+  r.onclick=()=>{if(lp.wasLong())return;saveRecentSearch();closeOverlay('library');launch(a);};card.appendChild(r);});}
 $('libSearch').addEventListener('input',renderLibrary);
 function saveRecentSearch(){const q=($('libSearch').value||'').trim();if(!q)return;
  recentSearches=[q].concat(recentSearches.filter(r=>r.toLowerCase()!==q.toLowerCase())).slice(0,8);
