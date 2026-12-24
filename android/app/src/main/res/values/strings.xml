@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clean Minimal Launcher</string>
+    <string name="title_activity_main">Clean Minimal Launcher</string>
+    <string name="package_name">com.kyle.cleanminimallauncher</string>
+    <string name="custom_url_scheme">com.kyle.cleanminimallauncher</string>
+</resources>
