@@ -25,13 +25,17 @@
   .homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
     width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.55)}
   #apps{padding:0 22px;font-size:13px;opacity:.75}
+  #diag{margin:10px 18px;padding:12px;border-radius:16px;background:rgba(0,0,0,.78);color:#7CFC90;font:600 15px monospace;text-align:center}
+  #taptest{display:block;width:calc(100% - 36px);margin:10px 18px;padding:18px;border:0;border-radius:18px;background:#0a84ff;color:#fff;font-size:20px;font-weight:700}
 </style>
 </head>
 <body>
   <div class="status"><span id="clock">9:41</span><span>5G ▂▄▆ 🔋</span></div>
   <div class="widget"><div class="time" id="bigtime">9:41</div><div class="date" id="date"></div></div>
   <div class="grid" id="grid"></div>
-  <div id="apps">Prototype shell — real installed apps load here via the LauncherApps native plugin.</div>
+  <div id="apps">DIAGNOSTIC BUILD — no plugin calls. Tap tiles or the blue button.</div>
+  <div id="diag">JS heartbeat: <span id="beat">0</span>s · Taps: <span id="taps">0</span></div>
+  <button id="taptest" type="button">Tap test</button>
   <div class="dots">● ○</div>
   <div class="search">🔍 Search</div>
   <div class="dock" id="dock"></div>
@@ -50,29 +54,17 @@
     document.getElementById('clock').textContent=t;document.getElementById('bigtime').textContent=t;
     document.getElementById('date').textContent=n.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
   tick();setInterval(tick,30000);
-  async function launch(name){
-    // Real path: Capacitor.Plugins.LauncherApps.launchApp({packageName})
-    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
-    if(P){try{await P.launchApp({packageName:name});return;}catch(e){}}
-    document.getElementById('apps').textContent='Tapped '+name+' (prototype — native launch wires in Step 3)';
+  let taps=0;
+  function countTap(what){
+    taps++;
+    document.getElementById('taps').textContent=taps;
+    document.getElementById('apps').textContent='Tapped '+what+' — tap #'+taps+' (local only, no plugin)';
   }
-  // On device: list real apps AFTER first paint so startup never blocks.
-  function loadApps(){
-    const el=document.getElementById('apps');
-    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LauncherApps;
-    if(!P){el.textContent='Prototype shell — open in the Android app to load real apps.';return;}
-    el.textContent='Loading your apps…';
-    P.listApps().then(r=>{
-      el.textContent=(r&&r.apps?r.apps.length:0)+' installed apps found';
-    }).catch(e=>{
-      el.textContent='Could not load app list — tap Search to retry.';
-    });
-  }
-  if('requestIdleCallback' in window){
-    requestIdleCallback(loadApps,{timeout:2000});
-  }else{
-    setTimeout(loadApps,600);
-  }
+  function launch(name){ countTap(name); }
+  document.getElementById('taptest').addEventListener('click',()=>countTap('Tap test button'));
+  document.addEventListener('touchstart',()=>{document.getElementById('diag').style.background='rgba(10,90,40,.9)';},{passive:true});
+  let beat=0;
+  setInterval(()=>{beat++;document.getElementById('beat').textContent=beat;},1000);
 </script>
 </body>
 </html>
