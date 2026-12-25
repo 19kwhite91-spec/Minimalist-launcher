@@ -7,6 +7,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -46,6 +49,8 @@ public class LauncherAppsPlugin extends Plugin {
     // never run them on Capacitor's main/UI thread or startup freezes.
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final ConcurrentHashMap<String,String> ICON_CACHE = new ConcurrentHashMap<>();
+    private TextToSpeech tts;
+    private PluginCall voiceCall;
 
     private String iconDataUrl(PackageManager pm, ResolveInfo info, String pkg) {
         String cached = ICON_CACHE.get(pkg);
@@ -250,5 +255,61 @@ public class LauncherAppsPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("getBadges failed: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void startVoice(final PluginCall call) {
+        voiceCall = call;
+        call.setKeepAlive(true);
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a command");
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        try {
+            startActivityForResult(call, intent, "voiceResult");
+        } catch (Exception e) {
+            call.reject("No speech recognizer: " + e.getMessage());
+        }
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private void voiceResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (call == null) return;
+        try {
+            Intent data = result.getData();
+            if (result.getResultCode() == android.app.Activity.RESULT_OK && data != null) {
+                ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                JSObject ret = new JSObject();
+                ret.put("text", (matches != null && !matches.isEmpty()) ? matches.get(0) : "");
+                call.resolve(ret);
+            } else {
+                JSObject ret = new JSObject();
+                ret.put("text", "");
+                call.resolve(ret);
+            }
+        } catch (Exception e) {
+            call.reject("voice failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void speak(final PluginCall call) {
+        final String text = call.getString("text", "");
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (tts == null) {
+                    tts = new TextToSpeech(getContext(), status -> {
+                        if (status == TextToSpeech.SUCCESS) {
+                            tts.setLanguage(Locale.getDefault());
+                            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "taz");
+                        }
+                    });
+                } else {
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "taz");
+                }
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        });
     }
 }
