@@ -176,6 +176,16 @@ body.dark .libcard{background:#1c1c1e}
 .eh-btn{background:var(--accent,#0a84ff);color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:17px;font-weight:700}
 .libadd{border:0;border-radius:999px;padding:8px 12px;font-weight:700;background:rgba(128,128,128,.15);color:inherit}
 .libadd.on{background:var(--accent,#0a84ff);color:#fff}
+
+/* v1.5.0 AI voice orb + radial */
+#orbWrap{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:30;width:280px;height:280px}
+#orb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;border-radius:50%;border:0;color:#fff;font-size:34px;background:radial-gradient(circle at 35% 30%,#7dd3fc,#6366f1 55%,#312e81);box-shadow:0 10px 34px rgba(99,102,241,.55);animation:orbPulse 2.6s ease-in-out infinite}
+@keyframes orbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+#orb.listening{background:radial-gradient(circle at 35% 30%,#fda4af,#e11d48 55%,#881337)}
+.ringApp{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:24px;display:grid;place-items:center}
+body.dark .ringApp{background:#2c2c2e;color:#fff}
+.ringApp small{position:absolute;top:58px;font-size:10px;font-weight:700;white-space:nowrap}
+#orbStatus{position:fixed;left:50%;bottom:386px;transform:translateX(-50%);z-index:30;background:rgba(20,20,30,.88);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;max-width:88vw;text-align:center;display:none}
 </style></head><body>
 <div id="wall"></div>
 <div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
@@ -187,7 +197,7 @@ body.dark .libcard{background:#1c1c1e}
 <div id="editBar">✏️ Edit mode — drag apps to reorder · <span id="editDone" style="color:#5ac8fa">Done</span></div>
 <div id="pagesWrap"><div id="pages"></div></div><div id="pageDots"></div>
 <div class="pills"><div class="search" id="searchPill">🔍 Search</div><div class="search" id="customizePill">🎨 Customize</div></div>
-<div class="dock" id="dock"></div><div class="homebar"></div>
+<div id="orbStatus"></div><div id="orbWrap"><button id="orb" aria-label="Voice">🎙️</button></div><div class="dock" id="dock"></div><div class="homebar"></div>
 
 <div class="overlay" id="library"><button class="close" data-close="library">Done</button><h2>App Library</h2><div id="libCount"></div>
 <input type="search" id="libSearch" placeholder="Search apps or type math like 24*7">
@@ -218,7 +228,7 @@ let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56
  mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
  dockCount:4,swipeUp:'library',swipeDown:'shade',gestures:true,doubleTapOn:true,longPress:'normal',iconPack:'ios',wallPhoto:'',wallBlur:0,wallDim:0,pages:1,widgetSize:'medium',badges:true,eventName:'',eventDate:''},store.get('settings',{}));
 if(!settings.theme)settings.theme=settings.dark?'dark':'light';
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.5.0';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
  essentials=store.get('essentials',[]),order=store.get('order',[]),dockOrder=store.get('dockOrder',[]),unpinned=store.get('unpinned',[]),pinnedHome=store.get('pinnedHome',null),pinnedDock=store.get('pinnedDock',null),customIcons=store.get('customIcons',{}),recentSearches=store.get('recentSearches',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
@@ -1019,4 +1029,42 @@ applySettings();
  if(cached&&cached.length){apps=cached;renderAll();status(cached.length+' apps (cached) — refreshing…');}
  const kick=()=>setTimeout(()=>loadApps(true),800);
  if(window.requestIdleCallback)requestIdleCallback(kick,{timeout:2000});else kick();})();
+
+/* AI voice orb */
+function orbSay(t){const e=$('orbStatus');e.textContent=t;e.style.display='block';
+ clearTimeout(orbSay._t);orbSay._t=setTimeout(()=>e.style.display='none',5000);
+ try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LauncherApps;
+  if(P&&P.speak)P.speak({text:t});}catch(_){}}
+function renderRing(){const w=$('orbWrap');w.querySelectorAll('.ringApp').forEach(x=>x.remove());
+ const picks=(pinnedHome.length?pinnedHome:history).map(pkg=>apps.find(a=>a.packageName===pkg)).filter(Boolean).slice(0,8);
+ const fallback=apps.slice(0,8);const list=picks.length?picks:fallback;
+ list.forEach((a,i)=>{const ang=(i/list.length)*Math.PI*2-Math.PI/2;
+  const b=document.createElement('button');b.className='ringApp';
+  b.style.left=(140+Math.cos(ang)*112-28)+'px';b.style.top=(140+Math.sin(ang)*112-28)+'px';
+  if(a.icon){const img=document.createElement('img');img.src=a.icon;img.style.width='34px';img.style.height='34px';img.style.borderRadius='9px';b.appendChild(img);}
+  else b.textContent=displayLabel(a).charAt(0);
+  const sm=document.createElement('small');sm.textContent=displayLabel(a);b.appendChild(sm);
+  b.onclick=()=>launch(a);w.appendChild(b);});}
+function runCommand(raw){const t=(raw||'').trim();if(!t){orbSay("I didn't catch that. Tap and try again.");return;}
+ const q=t.toLowerCase();
+ if(/^(what time|time)/.test(q)){orbSay('It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));return;}
+ if(/battery/.test(q)){orbSay('Battery is shown at the top of your home screen.');return;}
+ if(/flashlight|torch/.test(q)){orbSay('Flashlight toggle is in quick settings — swipe down twice.');return;}
+ if(/search|find/.test(q)){renderLibrary();openOverlay('library');const term=t.replace(/^(search|find)( for)?/i,'').trim();
+  $('libSearch').value=term;renderLibrary();orbSay(term?'Searching for '+term:'What should I search?');return;}
+ const name=q.replace(/^(open|launch|start|go to|hey taz|taz)\s+/,'').trim();
+ const app=apps.find(a=>displayLabel(a).toLowerCase()===name)||apps.find(a=>displayLabel(a).toLowerCase().includes(name)&&name.length>2);
+ if(app){orbSay('Opening '+displayLabel(app));launch(app);return;}
+ orbSay('I heard "'+t+'". Try "Open YouTube" or "Search morels".');}
+async function voiceTap(){const orb=$('orb');orb.classList.add('listening');orbSay('Listening…');
+ try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LauncherApps;
+  if(P&&P.startVoice){const r=await P.startVoice();orb.classList.remove('listening');runCommand(r&&r.text);return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){const rec=new SR();rec.lang='en-US';rec.onresult=e=>{orb.classList.remove('listening');runCommand(e.results[0][0].transcript);};
+   rec.onerror=()=>{orb.classList.remove('listening');const t=prompt('Type a command');runCommand(t);};rec.start();return;}
+  throw new Error('no speech');
+ }catch(e){orb.classList.remove('listening');const t=prompt('Voice unavailable here. Type a command, like Open YouTube');if(t)runCommand(t);}}
+$('orb').onclick=voiceTap;
+const _renderAll=renderAll;renderAll=function(){_renderAll();renderRing();};
+renderRing();
 </script></body></html>
