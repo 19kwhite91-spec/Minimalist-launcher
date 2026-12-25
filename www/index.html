@@ -168,6 +168,14 @@ body.dark .libcard{background:#1c1c1e}
 #libRail{position:fixed;right:4px;top:50%;transform:translateY(-50%);z-index:25;display:flex;flex-direction:column;gap:1px}
 #libRail span{font-size:11px;font-weight:700;color:var(--accent,#0a84ff);padding:2px 6px;text-align:center}
 #libEmpty{text-align:center;opacity:.55;padding:40px 20px;font-size:16px}
+
+/* v1.4.0 empty home */
+#emptyHome{text-align:center;padding:48px 24px}
+.eh-title{font-size:22px;font-weight:800;margin-bottom:8px}
+.eh-sub{opacity:.6;margin-bottom:20px}
+.eh-btn{background:var(--accent,#0a84ff);color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:17px;font-weight:700}
+.libadd{border:0;border-radius:999px;padding:8px 12px;font-weight:700;background:rgba(128,128,128,.15);color:inherit}
+.libadd.on{background:var(--accent,#0a84ff);color:#fff}
 </style></head><body>
 <div id="wall"></div>
 <div class="status"><span id="clock">9:41</span><span><span id="batt">🔋</span> <span id="gear" title="Settings">⚙️</span></span></div>
@@ -210,10 +218,10 @@ let settings=Object.assign({dark:false,accent:'#0a84ff',shape:'squircle',size:56
  mindful:false,widget:0,note:'',theme:null,showSuggest:true,showWidget:true,showSearch:true,
  dockCount:4,swipeUp:'library',swipeDown:'shade',gestures:true,doubleTapOn:true,longPress:'normal',iconPack:'ios',wallPhoto:'',wallBlur:0,wallDim:0,pages:1,widgetSize:'medium',badges:true,eventName:'',eventDate:''},store.get('settings',{}));
 if(!settings.theme)settings.theme=settings.dark?'dark':'light';
-const APP_VERSION='1.3.3';
+const APP_VERSION='1.4.0';
 let apps=[],folders=store.get('folders',[]),hidden=store.get('hidden',[]),
  locked=store.get('locked',[]),history=store.get('history',[]),pin=store.get('pin',''),
- essentials=store.get('essentials',[]),order=store.get('order',[]),dockOrder=store.get('dockOrder',[]),unpinned=store.get('unpinned',[]),customIcons=store.get('customIcons',{}),recentSearches=store.get('recentSearches',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
+ essentials=store.get('essentials',[]),order=store.get('order',[]),dockOrder=store.get('dockOrder',[]),unpinned=store.get('unpinned',[]),pinnedHome=store.get('pinnedHome',null),pinnedDock=store.get('pinnedDock',null),customIcons=store.get('customIcons',{}),recentSearches=store.get('recentSearches',[]),toggles=store.get('toggles',{WiFi:true,Bluetooth:false,Focus:false,Flashlight:false});
 let taps=0,beat=0,currentFolder=null,libCat='All',badgesMap={},badgesGranted=false,currentPage=0,editMode=false,libResults=[];
 const colors=['#34c759','#0a84ff','#fc3c44','#ff9500','#af52de','#5ac8fa','#ff2d55','#5856d6'];
 const walls={sky:'linear-gradient(160deg,#a8c8ec,#dfe9f5 45%,#f6e8dd)',
@@ -336,7 +344,18 @@ function sortByOrder(list,ord){if(!ord||!ord.length)return list;
 function visibleApps(){let list=apps.filter(a=>!hidden.includes(a.packageName));
  if(settings.focus&&essentials.length)list=list.filter(a=>essentials.includes(a.packageName));
  return sortByOrder(list,order);}
-function homeApps(){return visibleApps().filter(a=>!unpinned.includes(a.packageName));}
+if(pinnedHome===null){pinnedHome=[];store.set('pinnedHome',pinnedHome);}
+if(pinnedDock===null){pinnedDock=[];store.set('pinnedDock',pinnedDock);}
+function homeApps(){return sortByOrder(visibleApps().filter(a=>pinnedHome.includes(a.packageName)),order);}
+function togglePinHome(app){const on=pinnedHome.includes(app.packageName);
+ pinnedHome=on?pinnedHome.filter(p=>p!==app.packageName):pinnedHome.concat(app.packageName);
+ store.set('pinnedHome',pinnedHome);renderAll();
+ status(displayLabel(app)+(on?' removed from home':' added to home'));}
+function togglePinDock(app){const on=pinnedDock.includes(app.packageName);
+ if(!on&&pinnedDock.length>=(settings.dockCount||4)){status('Dock is full — remove one first');return;}
+ pinnedDock=on?pinnedDock.filter(p=>p!==app.packageName):pinnedDock.concat(app.packageName);
+ store.set('pinnedDock',pinnedDock);renderAll();
+ status(displayLabel(app)+(on?' removed from dock':' added to dock'));}
 function displayLabel(app){const c=customIcons[app.packageName];return (c&&c.name)||app.label;}
 function iconEl(app,i){const d=document.createElement('div');d.className='icon';
  const s=settings.size;d.style.width=s+'px';d.style.height=s+'px';d.style.fontSize=Math.round(s*.42)+'px';
@@ -377,9 +396,7 @@ function attachDrag(d,app,zone){let dragging=false,target=null;
    list=list.filter(p=>p!==app.packageName);list.splice(list.indexOf(toPkg),0,app.packageName);
    order=list;store.set('order',order);}
   status('Moved '+displayLabel(app));renderAll();});}
-function dockAppsList(){const list=visibleApps();
- const chosen=sortByOrder(list,dockOrder);
- return chosen.slice(0,settings.dockCount||4);}
+function dockAppsList(){return sortByOrder(visibleApps().filter(a=>pinnedDock.includes(a.packageName)),dockOrder).slice(0,settings.dockCount||4);}
 function folderTile(f,i){const d=document.createElement('div');d.className='app';
  const cover=f.cover?apps.find(a=>a.packageName===f.cover):null;
  if(cover){d.appendChild(iconEl(cover,i));}
@@ -408,11 +425,16 @@ function renderAll(){const list=homeApps();
   const g=document.createElement('div');g.className='grid';gridStyle(g);
   pg.forEach((it,i)=>g.appendChild(it.folder?folderTile(it.folder,i):tile(it.app,i,'home')));
   page.appendChild(g);wrap.appendChild(page);});
+ if(!items.length){const e=document.createElement('div');e.id='emptyHome';
+  e.innerHTML='<div class="eh-title">Your home screen is empty</div><div class="eh-sub">Add only the apps you want here.</div>';
+  const b=document.createElement('button');b.className='eh-btn';b.textContent='+ Add apps';
+  b.onclick=()=>{renderLibrary();openOverlay('library');};e.appendChild(b);
+  wrap.firstChild.appendChild(e);}
  wrap.style.transform='translateX(-'+(currentPage*100)+'%)';
  const dots=$('pageDots');dots.innerHTML='';
  if(pages.length>1)pages.forEach((_,i)=>{const d=document.createElement('span');
   if(i===currentPage)d.className='on';d.onclick=()=>{currentPage=i;renderAll();};dots.appendChild(d);});
- const dock=$('dock');dock.innerHTML='';dockAppsList().forEach((a,i)=>{const t=tile(a,i,'dock');
+ const dock=$('dock');dock.innerHTML='';dock.style.display=dockAppsList().length?'':'none';dockAppsList().forEach((a,i)=>{const t=tile(a,i,'dock');
   dock.appendChild(t);});
  const sug=settings.showSuggest?history.map(p=>apps.find(a=>a.packageName===p)).filter(Boolean).slice(0,4):[];
  $('suggestLabel').style.display=sug.length?'block':'none';
@@ -489,6 +511,9 @@ function renderLibrary(){const cats=['All','Games','Media','Social','Money & Sho
   const r=document.createElement('div');r.className='listrow';
   r.appendChild(iconEl(a,i));const n=document.createElement('div');n.className='nm';n.textContent=displayLabel(a);r.appendChild(n);
   const ct=document.createElement('div');ct.className='cat';ct.textContent=category(a);r.appendChild(ct);
+  const add=document.createElement('button');add.className='libadd'+(pinnedHome.includes(a.packageName)?' on':'');
+  add.textContent=pinnedHome.includes(a.packageName)?'✓ Home':'+ Home';
+  add.onclick=e=>{e.stopPropagation();togglePinHome(a);renderLibrary();};r.appendChild(add);
   const lp=attachLongPress(r,()=>openMenu(a));
   r.onclick=()=>{if(lp.wasLong())return;saveRecentSearch();closeOverlay('library');launch(a);};card.appendChild(r);});}
 $('libSearch').addEventListener('input',renderLibrary);
@@ -546,10 +571,8 @@ function openMenu(app){$('menuTitle').textContent=displayLabel(app);$('menuBody'
   store.set('folders',folders);renderAll();status(app.label+' added to '+f.name);}));
  menuBtn('New folder with this app',()=>{const n=prompt('Folder name','Folder');if(!n)return;
   folders.push({id:Date.now(),name:n,apps:[app.packageName]});store.set('folders',folders);renderAll();});
- menuBtn(unpinned.includes(app.packageName)?'📌 Pin to home screen':'📌 Remove from home (library only)',()=>{
-  unpinned=unpinned.includes(app.packageName)?unpinned.filter(p=>p!==app.packageName):unpinned.concat(app.packageName);
-  store.set('unpinned',unpinned);renderAll();
-  status(displayLabel(app)+(unpinned.includes(app.packageName)?' is library-only now':' pinned to home'));});
+ menuBtn(pinnedHome.includes(app.packageName)?'📌 Remove from home screen':'📌 Add to home screen',()=>togglePinHome(app));
+ menuBtn(pinnedDock.includes(app.packageName)?'⚓ Remove from dock':'⚓ Add to dock',()=>togglePinDock(app));
  menuBtn('✏️ Rearrange apps (edit mode)',()=>setEditMode(true));
  menuGroup('Customize');menuBtn('🎨 Customize icon (symbol + color)',()=>{
   const cur=customIcons[app.packageName]||{};
@@ -821,9 +844,9 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
    else alert('Needs the updated APK with badge support.');};
   row(c,'Refresh badges now',el('span','chev','›')).onclick=()=>{refreshBadges();status('Refreshing badges…');};
   sect('Home screen');c=card();
-  row(c,'Library-only apps',null,unpinned.length+' app(s) removed from home');
-  if(unpinned.length)row(c,'Pin all back to home',null).onclick=()=>{
-   unpinned=[];store.set('unpinned',unpinned);renderAll();renderSettings();};
+  row(c,'Home screen apps',null,pinnedHome.length+' app(s) you picked');
+  if(pinnedHome.length)row(c,'Clear home screen',null).onclick=()=>{
+   pinnedHome=[];store.set('pinnedHome',pinnedHome);renderAll();renderSettings();};
   sect('Hidden apps ('+hidden.length+')');c=card();
   if(!hidden.length)row(c,'No hidden apps',null,'Long-press an app to hide it');
   hidden.forEach(p=>{const a=apps.find(x=>x.packageName===p);
@@ -848,7 +871,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
  }
  if(settingsPage==='backup'){
   const payload=()=>JSON.stringify({app:'clean-minimal-launcher',version:APP_VERSION,
-   settings,folders,hidden,locked,essentials,history,toggles,templates,order,dockOrder,unpinned,customIcons,recentSearches},null,2);
+   settings,folders,hidden,locked,essentials,history,toggles,templates,order,dockOrder,unpinned,pinnedHome,pinnedDock,customIcons,recentSearches},null,2);
   sect('Export');let c=card();
   row(c,'Download backup',el('span','chev','›'),'Settings, templates, folders, hidden, essentials (PIN not included)').onclick=()=>{
    try{const blob=new Blob([payload()],{type:'application/json'});
@@ -890,7 +913,7 @@ function renderSettings(){const b=$('settingsBody');b.innerHTML='';
   r.classList.add('danger');
   r.onclick=()=>{if(!confirm('Reset all launcher settings?'))return;
    if(!confirm('Really reset? This cannot be undone without a backup.'))return;
-   ['settings','folders','hidden','locked','essentials','history','pin','toggles','templates','templatesSeeded','order','dockOrder','unpinned','customIcons','recentSearches'].forEach(k=>localStorage.removeItem('cml.'+k));
+   ['settings','folders','hidden','locked','essentials','history','pin','toggles','templates','templatesSeeded','order','dockOrder','unpinned','pinnedHome','pinnedDock','customIcons','recentSearches'].forEach(k=>localStorage.removeItem('cml.'+k));
    location.reload();};
  }
  if(settingsPage==='about'){
